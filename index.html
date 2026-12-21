@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guía de Viaje 2027: Lisboa (Web Summit) & Finlandia (Auroras)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            azulejo: { 50: '#eff6ff', 100: '#dbeafe', 600: '#1d4ed8', 700: '#1e40af', 900: '#1e3a8a' },
+            terracota: { 50: '#fff7ed', 500: '#ea580c', 600: '#c2410c' },
+            aurora: { 400: '#34d399', 500: '#10b981', 600: '#059669' },
+            artico: { 800: '#0f172a', 900: '#020617' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Ocultar scrollbar en barras de navegación horizontales */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Animación suave para cambio de pestañas */
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
+
+  <!-- Toast de notificaciones (reemplaza alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 shadow-xl text-sm font-medium transition-all"></div>
+
+  <!-- Header Principal -->
+  <header class="relative overflow-hidden bg-gradient-to-br from-blue-900 via-slate-900 to-emerald-950 text-white">
+    <div class="absolute inset-0 opacity-20 pointer-events-none" style="background-image: radial-gradient(circle at 20% 30%, #38bdf8 0%, transparent 45%), radial-gradient(circle at 80% 70%, #34d399 0%, transparent 45%);"></div>
+    <div class="relative max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm text-xs font-semibold tracking-wide text-emerald-300 mb-2">
+            <span>🇨🇷 Costa Rica</span>
+            <span>→</span>
+            <span>🇵🇹 Lisboa (ALPHA Web Summit)</span>
+            <span>→</span>
+            <span>🇫🇮 Finlandia (Auroras)</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight">
+            Guía Maestra de Viaje · Noviembre 2027
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base mt-1 max-w-2xl">
+            Todo lo esencial para tu misión startup en Portugal y tu expedición ártica en Finlandia: vuelos, equipaje, comida segura, frases con audio, transporte y hospedaje austero.
+          </p>
+        </div>
+
+        <!-- Botón Modo Oscuro / Claro -->
+        <button id="themeToggle" type="button" aria-label="Cambiar tema"
+          class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-medium transition cursor-pointer">
+          <span id="themeIcon">🌙</span>
+          <span id="themeText" class="hidden sm:inline">Modo Oscuro</span>
+        </button>
+      </div>
+
+      <!-- Buscador Rápido -->
+      <div class="mt-5 relative max-w-2xl">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400">🔍</span>
+        <input id="searchInput" type="search"
+          placeholder="Buscar en la guía (ej: power bank, bifana, 112, metro, iglú, estafas, café...)"
+          class="w-full pl-10 pr-10 py-3 rounded-xl bg-white/95 dark:bg-slate-900/95 text-slate-900 dark:text-slate-100 placeholder-slate-400 shadow-lg focus:outline-none focus:ring-2 focus:ring-emerald-400 text-sm sm:text-base" />
+        <button id="clearSearch" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 px-1.5 py-0.5 text-sm font-bold">✕</button>
+      </div>
+      <div id="searchStatus" class="hidden mt-2 text-xs text-emerald-300 font-medium"></div>
+    </div>
+  </header>
+
+  <!-- Barra Sticky de Pestañas Principales -->
+  <nav class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6">
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5" role="tablist">
+        <button data-tab="general" role="tab" aria-selected="true"
+          class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-blue-700 text-white shadow-sm">
+          <span>🌍</span> General y Equipaje
+        </button>
+        <button data-tab="botiquin" role="tab" aria-selected="false"
+          class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <span>💊</span> Botiquín Mínimo (CR → UE)
+        </button>
+        <button data-tab="portugal" role="tab" aria-selected="false"
+          class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <span>🇵🇹</span> Portugal (Lisboa - Web Summit)
+        </button>
+        <button data-tab="finlandia" role="tab" aria-selected="false"
+          class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <span>🇫🇮</span> Finlandia (Helsinki y Auroras)
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: RESUMEN / GENERAL                                          -->
+    <!-- ===================================================================== -->
+    <section id="tab-general" class="tab-panel fade-in space-y-8">
+      <!-- Sub-navegación rápida -->
+      <div class="flex flex-wrap gap-2 text-xs font-medium">
+        <a href="#gen-vuelo" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">✈️ Reglas de Vuelo y Clima</a>
+        <a href="#gen-checklist" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">✅ Checklist Interactivo</a>
+        <a href="#gen-pagos" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">💳 Pagos desde Costa Rica</a>
+        <a href="#gen-emergencias" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🆘 Emergencias y Consulados CR</a>
+      </div>
+
+      <!-- 1. Información Clave y Reglas de Vuelo -->
+      <div id="gen-vuelo" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-blue-800 dark:text-blue-400 mb-4">
+          <span>✈️</span> 1. Información Clave y Reglas de Vuelo (Desde Costa Rica)
+        </h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Electrónicos y Power Bank -->
+          <div class="rounded-xl bg-blue-50/70 dark:bg-slate-800/70 p-4 border border-blue-100 dark:border-slate-700">
+            <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-2">
+              <span>🔋</span> Laptop, Tablet y Power Bank en Equipaje de Mano
+            </h3>
+            <ul class="text-sm space-y-2 text-slate-700 dark:text-slate-300 list-disc pl-5">
+              <li><strong>Laptop y Tablet:</strong> Permitidos sin problema en equipaje de mano. Empácalos en un compartimento de fácil acceso para sacarlos en seguridad y llévalos con algo de carga.</li>
+              <li><strong>Power Bank OBLIGATORIO en cabina:</strong> Nunca en maleta documentada. Si envían tu <em>carry-on</em> a bodega en la puerta de embarque, <strong>saca la batería antes</strong>.</li>
+              <li><strong>Capacidad y cantidad:</strong> Máximo <strong>100 Wh (~27.000 mAh)</strong>, con <strong>etiqueta legible</strong> impresa en la carcasa. Máximo <strong>2 baterías</strong> por pasajero.</li>
+              <li><strong>Durante el vuelo:</strong> Guárdala en tu mochila <strong>debajo del asiento delantero</strong> (no en el compartimento superior). Está <strong>prohibido recargarla</strong> en el avión y aerolíneas como <strong>Iberia, TAP y Lufthansa</strong> prohíben usarla en vuelo. Usa los puertos USB del asiento.</li>
+            </ul>
+          </div>
+
+          <!-- Electricidad y Clima -->
+          <div class="space-y-4">
+            <div class="rounded-xl bg-amber-50/70 dark:bg-slate-800/70 p-4 border border-amber-100 dark:border-slate-700">
+              <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                <span>🔌</span> Electricidad y Enchufes
+              </h3>
+              <p class="text-sm text-slate-700 dark:text-slate-300">
+                Tanto Portugal como Finlandia usan enchufes europeos <strong>Tipo C y F</strong> (dos pines redondos) a <strong>230 V</strong>. Tus cargadores de laptop/tablet/celular soportan 100–240 V, solo lleva un <strong>adaptador de clavijas</strong> (ideal un cargador GaN multipuerto).
+              </p>
+            </div>
+
+            <div class="rounded-xl bg-emerald-50/70 dark:bg-slate-800/70 p-4 border border-emerald-100 dark:border-slate-700">
+              <h3 class="font-bold text-slate-900 dark:text-white flex items-center gap-2 mb-1.5">
+                <span>🌦️</span> Clima en Noviembre y Tips Críticos
+              </h3>
+              <ul class="text-sm space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-5">
+                <li><strong>Lisboa:</strong> 11–18 °C, lluvia frecuente y aceras de adoquines resbalosos. En el Web Summit usa calzado cómodo y llega temprano a charlas en <strong>MEO Arena</strong>.</li>
+                <li><strong>Finlandia Sur (Helsinki):</strong> -2 a 4 °C, viento húmedo, aguanieve. Oscurece a las <strong>3:30 p. m.</strong></li>
+                <li><strong>Laponia / Norte:</strong> -5 a -15 °C, nieve. <strong>Tip clave:</strong> El frío descarga rápido las baterías; guarda celular y power bank en el <strong>bolsillo interior del abrigo</strong>.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Checklist Interactivo de Equipaje -->
+      <div id="gen-checklist" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+              <span>✅</span> 2. Checklist Interactivo de Equipaje
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Se guarda automáticamente en tu navegador (localStorage).</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="checklistPercent" class="text-sm font-bold px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300">0% completado</span>
+            <button id="resetChecklistBtn" type="button"
+              class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/50 dark:hover:text-rose-400 transition cursor-pointer">
+              Reiniciar
+            </button>
+          </div>
+        </div>
+
+        <!-- Confirmación inline para reiniciar (sin confirm()) -->
+        <div id="resetConfirmBox" class="hidden mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span class="text-rose-800 dark:text-rose-200 font-medium">¿Seguro que deseas desmarcar todos los artículos?</span>
+          <div class="flex gap-2">
+            <button id="confirmResetYes" type="button" class="px-3 py-1 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 cursor-pointer">Sí, reiniciar</button>
+            <button id="confirmResetNo" type="button" class="px-3 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200 font-semibold cursor-pointer">Cancelar</button>
+          </div>
+        </div>
+
+        <!-- Barra de progreso -->
+        <div class="w-full h-3 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden mb-5">
+          <div id="checklistBar" class="h-full bg-gradient-to-r from-blue-600 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Contenedor dinámico de categorías -->
+        <div id="checklistContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- 3. Métodos de Pago desde Costa Rica -->
+      <div id="gen-pagos" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400 mb-4">
+          <span>💳</span> 3. Métodos de Pago Recomendados (Desde Costa Rica)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🏦 Tarjetas sin comisión FX</h3>
+            <p class="text-slate-600 dark:text-slate-300">
+              Usa tarjetas Visa/Mastercard de bancos costarricenses con <strong>0% comisión internacional</strong> (lleva al menos 2 de bancos distintos y avisa de tu viaje). También puedes evaluar cuentas multidivisa como <strong>Wise</strong> o <strong>Revolut</strong> si aplican para tu residencia/perfil.
+            </p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">💶 Regla de Oro: Paga en EUROS</h3>
+            <p class="text-slate-600 dark:text-slate-300">
+              En datáfonos y cajeros, elige siempre cobrar en <strong>EUR (Euros)</strong>, nunca en colones ni dólares. Así evitas el sobrecargo abusivo de conversión dinámica (DCC) que puede costarte 5%–10% extra.
+            </p>
+          </div>
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">📱 Sin efectivo & Efectivo mínimo</h3>
+            <p class="text-slate-600 dark:text-slate-300">
+              Activa <strong>Apple Pay o Google Wallet</strong> antes de salir: Finlandia es prácticamente <strong>100% sin efectivo</strong>. Lleva solo <strong>€50–€100 en efectivo</strong> para cafeterías pequeñas o tascas tradicionales en Lisboa.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Teléfonos de Emergencia y Consulados de Costa Rica -->
+      <div id="gen-emergencias" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-rose-200 dark:border-rose-900/50">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-rose-700 dark:text-rose-400 mb-4">
+          <span>🆘</span> 4. Teléfonos de Emergencia y Consulados de Costa Rica
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <!-- UE General -->
+          <div class="rounded-xl bg-rose-50 dark:bg-rose-950/30 p-4 border border-rose-200 dark:border-rose-900">
+            <div class="text-xs font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400 mb-1">Unión Europea (PT & FI)</div>
+            <div class="text-2xl font-extrabold text-rose-700 dark:text-rose-300">112</div>
+            <p class="text-slate-700 dark:text-slate-300 mt-1">Policía, ambulancia y bomberos. Gratuito desde cualquier teléfono; atienden en inglés.</p>
+          </div>
+
+          <!-- Portugal y Finlandia locales -->
+          <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-200 dark:border-slate-700 space-y-2">
+            <div class="font-bold text-slate-900 dark:text-white">🇵🇹 Portugal</div>
+            <p class="text-slate-600 dark:text-slate-300">• Salud SNS 24: <strong>808 24 24 24</strong></p>
+            <p class="text-slate-600 dark:text-slate-300">• Policía Turística Lisboa: <strong>+351 21 342 1623</strong></p>
+            <div class="font-bold text-slate-900 dark:text-white pt-2 border-t border-slate-200 dark:border-slate-700">🇫🇮 Finlandia</div>
+            <p class="text-slate-600 dark:text-slate-300">• Asistencia médica no urgente: <strong>116 117</strong></p>
+            <p class="text-slate-600 dark:text-slate-300">• Rescate marítimo: <strong>0294 1000</strong></p>
+          </div>
+
+          <!-- Costa Rica -->
+          <div class="rounded-xl bg-blue-50 dark:bg-blue-950/30 p-4 border border-blue-200 dark:border-blue-900 space-y-2">
+            <div class="font-bold text-blue-900 dark:text-blue-300">🇨🇷 Costa Rica en Europa</div>
+            <p class="text-slate-700 dark:text-slate-300">• <strong>Portugal:</strong> Embajada de CR en Francia/España o Consulado Honorario en Lisboa (+351 21 929 0581).</p>
+            <p class="text-slate-700 dark:text-slate-300">• <strong>Finlandia:</strong> Representación concurrente (Embajada en Noruega/países nórdicos) o Consulado Honorario en Helsinki (+358 967 0181).</p>
+            <p class="text-slate-700 dark:text-slate-300">• <strong>Cancillería CR (Emergencias):</strong> +506 2539-5300. <em>Verifica teléfonos vigentes en <strong>rree.go.cr</strong> antes de viajar.</em></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: BOTIQUÍN MÍNIMO (CR → UE)                                  -->
+    <!-- ===================================================================== -->
+    <section id="tab-botiquin" class="tab-panel hidden fade-in space-y-8">
+      <div class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-2">
+          <span>💊</span> Botiquín Mínimo desde Costa Rica (Lisboa + Finlandia)
+        </h2>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mb-5">
+          Diseñado para cubrir caminatas largas en adoquines de Lisboa, frío extremo en Finlandia, jet lag y cambios de dieta sin ocupar demasiado espacio.
+        </p>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-rose-50/60 dark:bg-slate-800/70 border border-rose-200 dark:border-slate-700">
+            <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-2">🌡️ Dolor y Fiebre</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Analgésico / antipirético de venta libre habitual (ej. <strong>paracetamol</strong> o <strong>ibuprofeno</strong>).</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700">
+            <h3 class="font-bold text-amber-800 dark:text-amber-300 mb-2">🍵 Estómago y Digestión</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Antidiarreico básico (ej. <strong>loperamida</strong>).</li>
+              <li>Sobres de <strong>sales de rehidratación oral</strong>.</li>
+              <li>Antiácido o protector gástrico suave.</li>
+              <li><strong>Probióticos de viaje</strong> (ayudan con el cambio de dieta y horario).</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-blue-50/60 dark:bg-slate-800/70 border border-blue-200 dark:border-slate-700">
+            <h3 class="font-bold text-blue-800 dark:text-blue-300 mb-2">🤧 Alergias y Resfriado</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Antihistamínico</strong> no sedante.</li>
+              <li>Pastillas / caramelos para la garganta (el aire seco y frío de Finlandia irrita rápido).</li>
+              <li><strong>Spray nasal salino</strong> (ideal para aire de avión y calefacción intensa).</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-200 dark:border-slate-700">
+            <h3 class="font-bold text-emerald-800 dark:text-emerald-300 mb-2">🩹 Pies y Curaciones</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Parches hidrocoloides para ampollas</strong> (tipo Compeed, salvavidas en Lisboa).</li>
+              <li>Curitas / tiritas impermeables y gasa pequeña.</li>
+              <li>Desinfectante en toallitas o gel pequeño.</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-cyan-50/60 dark:bg-slate-800/70 border border-cyan-200 dark:border-slate-700">
+            <h3 class="font-bold text-cyan-800 dark:text-cyan-300 mb-2">❄️ Piel y Clima Extremo</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Bálsamo labial reparador</strong>.</li>
+              <li><strong>Crema hidratante densa sin agua</strong> (para frío bajo cero en Laponia).</li>
+              <li><strong>Gotas lubricantes para ojos</strong> (aire seco del avión y viento ártico).</li>
+            </ul>
+          </div>
+
+          <div class="p-4 rounded-xl bg-purple-50/60 dark:bg-slate-800/70 border border-purple-200 dark:border-slate-700">
+            <h3 class="font-bold text-purple-800 dark:text-purple-300 mb-2">🧰 Otros Útiles</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Termómetro digital pequeño.</li>
+              <li><strong>Melatonina</strong> (opcional para ajustar el jet lag).</li>
+              <li>Tapones para los oídos.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Reglas de Aduana UE/Schengen -->
+        <div class="mt-6 p-4 rounded-xl bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-sm">
+          <h3 class="font-bold text-blue-900 dark:text-blue-300 mb-2 flex items-center gap-2">
+            <span>🛂</span> Reglas Clave de Aduana UE / Schengen desde Costa Rica
+          </h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li>Lleva todos los medicamentos en su <strong>empaque o blíster original</strong> (nunca sueltos en pastilleros sin etiqueta).</li>
+            <li>Guarda los <strong>medicamentos recetados en el equipaje de mano</strong> acompañados de su <strong>receta médica en español/inglés</strong> que indique el nombre genérico del principio activo.</li>
+            <li>Lleva únicamente la <strong>cantidad necesaria para uso personal</strong> durante la duración del viaje.</li>
+            <li><em>Nota importante:</em> Consulta siempre con tu médico o farmacéutico en Costa Rica antes de viajar para adaptar el botiquín a tu historial clínico.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: PORTUGAL (LISBOA - WEB SUMMIT 2027)                        -->
+    <!-- ===================================================================== -->
+    <section id="tab-portugal" class="tab-panel hidden fade-in space-y-8">
+      <!-- Sub-navegación rápida -->
+      <div class="flex flex-wrap gap-2 text-xs font-medium">
+        <a href="#pt-lugares" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">📍 Imperdibles</a>
+        <a href="#pt-restaurantes" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">🍴 Restaurantes Recomendados</a>
+        <a href="#pt-comida" class="px-3 py-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 hover:underline">🍽️ Comida y Evitar</a>
+        <a href="#pt-bebidas" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">☕ Café y Bebidas</a>
+        <a href="#pt-seguridad" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🛡️ Estafas y Seguridad</a>
+        <a href="#pt-frases" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:underline">🗣️ Frases con Audio</a>
+        <a href="#pt-apps" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🚇 Apps y Transporte</a>
+        <a href="#pt-hospedaje" class="px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 hover:underline">🏨 Hospedaje Austero</a>
+      </div>
+
+      <!-- Lugares Imperdibles Lisboa -->
+      <div id="pt-lugares" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-blue-800 dark:text-blue-400 mb-4">
+          <span>📍</span> Lugares Imperdibles en Lisboa (Web Summit + Clásicos)
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-blue-50/60 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <h3 class="font-bold text-blue-900 dark:text-blue-300">🚀 Parque de las Naciones & MEO Arena</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Tu zona base del Web Summit. MEO Arena alberga las charlas estelares (llega temprano). Ideal para caminar junto al río Tajo entre sesiones.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/60 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <h3 class="font-bold text-blue-900 dark:text-blue-300">🎨 LX Factory</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Complejo industrial creativo con restaurantes y bares. El mejor punto para cenas informales y <em>networking</em> con otros fundadores (abre hasta las 10:30 p. m.).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold">🏛️ Plaza del Comercio & Alfama</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">La gran plaza frente al río conecta con <strong>Alfama</strong>, el barrio más antiguo y pintoresco. Lleva tenis antideslizantes por sus cuestas de adoquines.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold">🏰 Castillo de San Jorge</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Fortaleza medieval en lo alto de la colina con las mejores vistas panorámicas de Lisboa. Abierto 9:00 a. m. – 6:00 p. m.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold">⛵ Torre de Belém & Monasterio de los Jerónimos</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Íconos de la era de los descubrimientos. Visítalos en la misma mañana y prueba pasteles de nata en la zona. <strong>Cierran los lunes.</strong></p>
+          </div>
+          <div class="p-4 rounded-xl bg-orange-50/60 dark:bg-slate-800/70 border border-orange-100 dark:border-slate-700">
+            <h3 class="font-bold text-orange-800 dark:text-orange-300">🏔️ Escapada 1 día: Palacio de la Pena (Sintra)</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">A menos de 1 hora en tren desde Lisboa. Palacio romántico colorido en la montaña. Compra la entrada con antelación (9:30 a. m. – 6:30 p. m.).</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Restaurantes Austeros y Confiables en Lisboa -->
+      <div id="pt-restaurantes" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4">
+          <span>🍴</span> Restaurantes Austeros, Confiables y Recomendados (Lisboa)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">1. O Trevo</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Bifanas clásicas, rápido y muy económico. Parada obligatoria en el centro.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Praça Luís de Camões 48, 1200-283 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJvQn-qH80GQ0R_LYv7u9z_tY" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">2. Zé dos Cornos</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Tasca auténtica con almuerzo casero (€9–€12). <strong>Llevar efectivo.</strong></p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Beco dos Surradores 5, 1100-591 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJRxo1jIczGQ0RDCxIdB3fPfU" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">3. Pastelaria Pasteles de Belem</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Los pastéis de nata originales, recién horneados y ligeros.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 R. de Belém 84 92, 1300-085 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJW3H9LkXLHg0RZZZttMb27_8" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">4. D'Bacalhau</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Bacalao tradicional confiable en plena zona del Web Summit.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Zona Ribeirinha Norte, R. da Pimenta 45, 1900-254 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJoX3FiI8xGQ0R7AvnR6J5tS4" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">5. Honest Greens Parque das Nações</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Comida fresca, limpia y ligera justo al lado del Web Summit.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Alameda dos Oceanos 21101F, 1990-225 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJO0Ylwy4xGQ0Rbgf631adBkc" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Café y Bebidas Alcohólicas Portugal -->
+      <div id="pt-bebidas" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400 mb-4">
+          <span>☕</span> Guía de Café y Bebidas Alcohólicas en Portugal
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+          <div class="rounded-xl bg-amber-50/60 dark:bg-slate-800/70 p-4 border border-amber-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">☕ Cómo pedir Café en Lisboa</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Bica:</strong> Espresso corto y fuerte (el clásico lisboeta).</li>
+              <li><strong>Garoto:</strong> Espresso con un chorrito de leche.</li>
+              <li><strong>Meia de Leite:</strong> Mitad café, mitad leche (en taza).</li>
+              <li><strong>Galão:</strong> Café con mucha leche servido en vaso alto.</li>
+              <li><strong>Abatanado:</strong> Estilo americano (espresso largo con agua).</li>
+            </ul>
+          </div>
+          <div class="rounded-xl bg-purple-50/60 dark:bg-slate-800/70 p-4 border border-purple-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🍷 Bebidas Alcohólicas Imperdibles</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Vino de Oporto:</strong> Prueba un <em>Tawny</em> (más suave y acaramelado) o <em>Ruby</em> (más frutal).</li>
+              <li><strong>Ginjinha:</strong> Licor tradicional de guinda; pídelo en vasito de chocolate comestible.</li>
+              <li><strong>Vinho Verde:</strong> Vino blanco joven, ligero, ligeramente espumoso y muy refrescante.</li>
+              <li><strong>Cervezas locales:</strong> <em>Super Bock</em> y <em>Sagres</em> (económicas y fáciles de tomar).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seguridad y Estafas Lisboa -->
+      <div id="pt-seguridad" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-rose-700 dark:text-rose-400 mb-4">
+          <span>🛡️</span> Seguridad, Estafas Comunes y Qué Evitar en Lisboa
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-1.5">🎭 Estafas Comunes</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Falsa venta de drogas (orégano/laurel):</strong> En Baixa y Rossio; simplemente ignóralos y sigue caminando.</li>
+              <li><strong>Carteristas:</strong> Máxima alerta en el <strong>Tranvía 28</strong> y metro en hora pico. Usa bolso cruzado al frente.</li>
+              <li><strong>Restaurantes con "jaladores":</strong> Evita sitios en Rua Augusta con menús llenos de fotos.</li>
+              <li><strong>Couvert en la mesa:</strong> Pan, aceitunas o queso que traen sin pedirlos <strong>no son gratis</strong>. Puedes rechazarlos amablemente sin costo.</li>
+              <li><strong>Cajeros Euronet:</strong> Evítalos (cobran comisiones muy altas). Usa siempre cajeros oficiales <strong>Multibanco</strong>.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🌙 Lugares a Evitar de Noche Solo</h3>
+            <p class="text-slate-700 dark:text-slate-300">
+              Lisboa es muy segura, pero evita caminar solo muy tarde por zonas aisladas de <strong>Intendente</strong>, <strong>Martim Moniz</strong> o callejones oscuros de <strong>Bairro Alto</strong> de madrugada. Usa Bolt/Uber para volver.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🚫 Cosas a Evitar</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Usar zapatos de suela lisa cuando llueve (las aceras son una pista de hielo).</li>
+              <li>Hablar español asumiendo que es igual: di <strong>"Obrigado"</strong>, no "Gracias" (los locales valoran mucho el esfuerzo).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Frases Clave Portugués con Audio -->
+      <div id="pt-frases" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
+            <span>🗣️</span> Frases Clave en Portugués (Portugal)
+          </h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Pulsa 🔊 para escuchar pronunciación (pt-PT)</span>
+        </div>
+        <div id="phrases-pt" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Apps y Transporte Lisboa -->
+      <div id="pt-apps" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-4">
+          <span>🚇</span> Apps Clave y Transporte en Lisboa
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-teal-50/50 dark:bg-slate-800/70 border border-teal-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">📱 Apps Indispensables</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-5">
+              <li><strong>Web Summit App:</strong> Esencial para tu stand ALPHA, agendar reuniones y ver el mapa.</li>
+              <li><strong>Bolt & Uber:</strong> Muy económicos en Lisboa (a menudo Bolt es más barato).</li>
+              <li><strong>Citymapper / Google Maps:</strong> Rutas exactas de metro, bus y tren.</li>
+              <li><strong>TheFork:</strong> Descuentos de hasta 30–50% en buenos restaurantes.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🚆 Cómo Moverse y Aeropuerto</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-5">
+              <li><strong>Aeropuerto → Parque das Nações (Oriente):</strong> La <strong>Línea Roja del Metro</strong> conecta directo en ~10 minutos (3 paradas).</li>
+              <li><strong>Tarjeta Navegante (antes Viva Viagem):</strong> Cuesta €0.50 en las máquinas del metro. Cárgala en modalidad <strong>Zapping</strong> (sirve para metro, buses, tranvías y tren a Sintra).</li>
+              <li><strong>Noches / Maletas:</strong> Usa Bolt o Uber desde la zona habilitada.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hospedaje Austero Lisboa -->
+      <div id="pt-hospedaje" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-purple-700 dark:text-purple-400 mb-3">
+          <span>🏨</span> Hospedajes Austeros y Cómodos Cercanos al Web Summit
+        </h2>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+          <strong>Tip Airbnb:</strong> Busca en <em>Parque das Nações, Moscavide</em> o a lo largo de la <strong>Línea Roja del Metro</strong> (<em>Olivais, Saldanha, Alameda</em>) para ahorrar durante el Web Summit y llegar en 10–15 min.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">1. Moov Hotel Lisboa Oriente</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Económico, moderno, cerca del metro Cabo Ruivo (Línea Roja).</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Av. Infante Dom Henrique 341, 1800-224 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJSRRiPbMzGQ0R6VU5INuMT80" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">2. Ikonik Lisboa</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Buena relación calidad-precio a minutos a pie de Oriente y MEO Arena.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Av. do Mediterrâneo 1 12.04, 1990-221 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJ1c4iURYxGQ0RwxriIGwStOI" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">3. Moxy Lisboa Oriente</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Práctico, ambiente joven/startup, junto a la estación Oriente.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Av. Aquilino Ribeiro Machado 10, Parque das Nações, 1800-399 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJqao2w2YzGQ0RvLyph1aV6Ns" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">4. ibis Lisboa Parque das Nações</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">Confiable, cómodo y austero en plena zona del evento.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 R. do Mar Vermelho 1 07 2 2, Nº De Registo:4710, 1990-203 Lisboa, Portugal</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJE47O2IgxGQ0Rou7TvKXKpbs" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 4: FINLANDIA (HELSINKI Y AURORAS)                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-finlandia" class="tab-panel hidden fade-in space-y-8">
+      <!-- Sub-navegación rápida -->
+      <div class="flex flex-wrap gap-2 text-xs font-medium">
+        <a href="#fi-lugares" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">🌌 Imperdibles y Auroras</a>
+        <a href="#fi-restaurantes" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">🍴 Restaurantes Recomendados</a>
+        <a href="#fi-comida" class="px-3 py-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 hover:underline">🍲 Comida y Evitar</a>
+        <a href="#fi-bebidas" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">☕ Café y Bebidas</a>
+        <a href="#fi-seguridad" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🛡️ Seguridad y Etiqueta</a>
+        <a href="#fi-frases" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:underline">🗣️ Frases con Audio</a>
+        <a href="#fi-apps" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🚆 Apps y Transporte</a>
+        <a href="#fi-hospedaje" class="px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 hover:underline">🏡 Hospedaje Austero</a>
+      </div>
+
+      <!-- Lugares Imperdibles Finlandia -->
+      <div id="fi-lugares" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4">
+          <span>🌌</span> Lugares Imperdibles en Finlandia (Sur + Laponia)
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold">🏙️ Helsinki (1–2 días)</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Tu puerta de entrada. Ciudad compacta, diseño nórdico y mercados cubiertos. Desde aquí salen los vuelos y trenes nocturnos al Ártico.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold">⚓ Fortaleza de Suomenlinna</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Patrimonio de la Humanidad a 15 min en ferry público desde el centro de Helsinki. Abrígate bien contra el viento del Báltico.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold">🧖 Sauna Löyly Helsinki</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Icónica sauna pública frente al mar para probar el contraste sauna + agua helada. Lleva traje de baño y reserva con antelación.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900">
+            <h3 class="font-bold text-emerald-800 dark:text-emerald-300">🎅 Rovaniemi & Pueblo de Papá Noel</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Capital de Laponia y cruce oficial del Círculo Polar Ártico. Excelente base logística con muchos tours guiados de auroras.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900">
+            <h3 class="font-bold text-emerald-800 dark:text-emerald-300">🌲 Saariselkä (Top Auroras)</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Mucho más al norte que Rovaniemi: mayor probabilidad de nieve y cielos despejados en noviembre, con mínima contaminación lumínica.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900">
+            <h3 class="font-bold text-emerald-800 dark:text-emerald-300">✨ Inari (Top Europa)</h3>
+            <p class="text-slate-600 dark:text-slate-300 mt-1">Corazón de la cultura sami y uno de los mejores puntos del planeta para auroras. <strong>Recomendación: quédate mínimo 3 noches</strong> en Saariselkä/Inari.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Restaurantes Austeros y Confiables en Finlandia -->
+      <div id="fi-restaurantes" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4">
+          <span>🍴</span> Restaurantes Austeros, Confiables y Recomendados (Finlandia)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">1. Old Market Hall (Vanha Kauppahalli)</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Helsinki</strong> — Ideal para sopa de salmón (<em>Lohikeitto</em>) fresca y segura.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Eteläranta, 00130 Helsinki, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJWS7idIkLkkYRnDd0_KVobL4" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">2. Soup+More</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Helsinki</strong> — Sopas caseras calientes, económicas y ligeras.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Hämeentie 1 A, 00530 Helsinki, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJYVgHWNQLkkYR5qZQ1bHmtMY" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">3. Restaurant Konstan Möljä</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Helsinki</strong> — Buffet tradicional finlandés casero, excelente precio/calidad.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Hietalahdenkatu 14, 00180 Helsinki, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJl3_EpUoKkkYR5FsA6cVdDfM" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">4. Kauppayhtiö</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Rovaniemi</strong> — Hamburguesas, pizzas y platos casuales muy bien valorados.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Valtakatu 24, 96200 Rovaniemi, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJCdPjdfNLK0QRKbdHxwh366k" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">5. Ravintola Pub Teerenpesä</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Saariselkä</strong> — Comida reconfortante y precios razonables en Laponia.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Saariseläntie 5, 99830 Saariselkä, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJX47UZRFDzUUR-El7ASj9HN4" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white">6. PaPaNa</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Inari</strong> — Ambiente local, sopas, pizzas y platos cálidos a precio justo.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Inarintie 49, 99870 Inari, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJGa2iibEHzUURVcdeTmlEq64" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Café y Bebidas Finlandia -->
+      <div id="fi-bebidas" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400 mb-4">
+          <span>☕</span> Guía de Café y Bebidas Alcohólicas en Finlandia
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+          <div class="rounded-xl bg-amber-50/60 dark:bg-slate-800/70 p-4 border border-amber-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">☕ Cultura del Café (N.º 1 del mundo en consumo)</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Suodatinkahvi / Kahvi:</strong> Café filtrado de tueste claro, suave y abundante.</li>
+              <li><strong>Pullakahvit:</strong> El ritual sagrado de tomar café acompañado de pan dulce (<em>pulla</em>).</li>
+              <li><strong>Kahvi maidolla:</strong> Café con leche (casi siempre tienen leche sin lactosa o de avena).</li>
+            </ul>
+          </div>
+          <div class="rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 p-4 border border-emerald-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🍻 Bebidas Alcohólicas Imperdibles</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Lonkero (Long Drink):</strong> Ginebra con soda de toronja. La bebida nacional, súper refrescante.</li>
+              <li><strong>Glögi:</strong> Vino caliente especiado de invierno con pasas y almendras (también versión sin alcohol).</li>
+              <li><strong>Cervezas locales:</strong> <em>Karhu</em> y <em>Lapin Kulta</em>.</li>
+              <li><strong>Lakka:</strong> Licor tradicional de mora de los pantanos (<em>cloudberry</em>).</li>
+              <li><strong>Nota importante:</strong> Las bebidas con <strong>&gt; 8% de alcohol</strong> solo se venden en las tiendas estatales <strong>Alko</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Seguridad y Etiqueta Finlandia -->
+      <div id="fi-seguridad" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-rose-700 dark:text-rose-400 mb-4">
+          <span>🛡️</span> Seguridad, Cuidados y Etiqueta en Finlandia
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-1.5">⚠️ Pocas Estafas, pero Ojo con:</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Taxis no regulados:</strong> En aeropuerto o estación usa apps oficiales (Uber, Bolt, Taksi Helsinki) o taxis con tarifa visible.</li>
+              <li><strong>Tours de auroras:</strong> Verifica siempre reseñas reales y política clara de clima o reprogramación.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🌙 Lugares a Evitar</h3>
+            <p class="text-slate-700 dark:text-slate-300">
+              Es uno de los países más seguros del mundo. Solo evita los alrededores de la <strong>Estación Central de Helsinki</strong> muy tarde los fines de semana por grupos de gente ebria.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🚫 Cosas a Evitar (Cultura y Seguridad)</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Hablar muy fuerte en transporte público o invadir el espacio personal.</li>
+              <li>Caminar de noche sin <strong>reflector peatonal (heijastin)</strong>.</li>
+              <li>Entrar con zapatos puestos a casas, cabañas o Airbnb.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Frases Clave Finés con Audio -->
+      <div id="fi-frases" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
+            <span>🗣️</span> Frases Clave en Finés
+          </h2>
+          <span class="text-xs text-slate-500 dark:text-slate-400">Pulsa 🔊 para escuchar pronunciación (fi-FI)</span>
+        </div>
+        <div id="phrases-fi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Apps y Transporte Finlandia -->
+      <div id="fi-apps" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-4">
+          <span>🚆</span> Apps Clave y Transporte en Finlandia
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-teal-50/50 dark:bg-slate-800/70 border border-teal-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">📱 Apps Indispensables</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-5">
+              <li><strong>112 Suomi:</strong> App oficial de emergencias (envía tu GPS exacto en Laponia).</li>
+              <li><strong>HSL:</strong> Boletos de tren aeropuerto, metro, tranvía y ferry en Helsinki.</li>
+              <li><strong>VR Matkalla & Matkahuolto:</strong> Tren nocturno Santa Claus Express y buses en Laponia.</li>
+              <li><strong>My Aurora Forecast / Hello Aurora:</strong> Alertas de auroras en tiempo real.</li>
+              <li><strong>Wolt & Uber / Bolt:</strong> Delivery de comida y transporte seguro.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">✈️ Cómo Moverse y Subir a Laponia</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-5">
+              <li><strong>Aeropuerto Helsinki-Vantaa → Centro:</strong> Tren <strong>I o P</strong> en 30 min (boleto zonas ABC en app HSL).</li>
+              <li><strong>Helsinki → Laponia:</strong> Vuelo interno (Finnair/Norwegian) a <strong>Rovaniemi</strong> o <strong>Ivalo</strong> (más cerca de Saariselkä/Inari), o el tren nocturno <strong>Santa Claus Express</strong> (VR).</li>
+              <li><strong>En Laponia:</strong> Buses locales <strong>Eskelisen</strong> o <strong>Matkahuolto</strong> conectan Ivalo, Saariselkä e Inari.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hospedaje Austero Finlandia -->
+      <div id="fi-hospedaje" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-purple-700 dark:text-purple-400 mb-3">
+          <span>🏡</span> Hospedajes Austeros y Cómodos en Finlandia
+        </h2>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mb-4">
+          Opciones confiables, limpias y bien ubicadas para descansar sin pagar tarifas de lujo.
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">1. Omena Hotel Lönnrotinkatu</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1"><strong>Helsinki</strong> — Autoservicio económico, microondas y mininevera en el centro.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Lönnrotinkatu 13, 00120 Helsinki, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJRRHL2coLkkYRgV7LdmkS4NM" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">2. Omena Hotel Helsinki Yrjönkatu</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1"><strong>Helsinki</strong> — Céntrico y austero con microondas/mininevera.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Yrjönkatu 30, 00100 Helsinki, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJAQAAwDMKkkYRb174gTNPQlc" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">3. Hotel Arthur</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1"><strong>Helsinki</strong> — Clásico económico cerca de la estación central, desayuno incluido y sauna.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Vuorikatu 19, 00100 Helsinki, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJF_fJC9ILkkYRYCJ7Tw9Y1gM" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">4. Hostel Café Koti</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1"><strong>Rovaniemi</strong> — Habitaciones privadas o compartidas limpias, céntrico, sauna y buen café.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Valtakatu 21, 96200 Rovaniemi, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJtbjNrfNLK0QROb_v9Cognmg" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">5. Santa's Hotel Tunturi</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1"><strong>Saariselkä</strong> — Opción sólida y más accesible que los iglús de lujo, cerca de senderos.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Lutontie 16, 99830 Saariselkä, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJj0ys5RJDzUURPRXLfChmfwo" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <div class="font-bold text-slate-900 dark:text-white">6. Visit Inari, Hotel Inari</div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1"><strong>Inari</strong> — Habitaciones y apartamentos junto al lago Inari con desayuno y sauna.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Inarintie 40, 99870 Inari, Finlandia</p>
+            </div>
+            <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJuaPXDLIHzUUR21A9QAy8GjQ" target="_blank" rel="noopener noreferrer"
+              class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-purple-600 hover:bg-purple-700 text-white text-xs font-semibold transition">
+              🗺️ Abrir en Google Maps
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    <p>Guía interactiva diseñada para tu viaje Costa Rica 🇨🇷 → Lisboa 🇵🇹 (Web Summit 2027) → Finlandia 🇫🇮 · ¡Buen viaje y mucho éxito con tu startup ALPHA!</p>
+  </footer>
+
+  <!-- JavaScript Embebido -->
+  <script>
+    // =========================================================================
+    // 1. DATOS DEL CHECKLIST INTERACTIVO
+    // =========================================================================
+    const CHECKLIST_KEY = 'viaje_cr_pt_fi_2027_checklist_v1';
+    const checklistData = [
+      {
+        category: '📄 Documentos y Finanzas',
+        items: [
+          'Pasaporte vigente (mínimo 3–6 meses tras el regreso)',
+          'Seguro médico de viaje (válido para espacio Schengen)',
+          'Respaldos digitales sin conexión (vuelos, hoteles, seguro, Web Summit)',
+          'Al menos 2 tarjetas (débito/crédito) de bancos distintos + Apple/Google Pay',
+          '€50–€100 en efectivo para gastos menores en Lisboa'
+        ]
+      },
+      {
+        category: '💻 Tecnología y Equipaje de Mano',
+        items: [
+          'Laptop + cargador (en equipaje de mano)',
+          'Tablet + cargador (en equipaje de mano)',
+          'Power bank ≤ 100 Wh con etiqueta legible (debajo del asiento)',
+          'Adaptador europeo Tipo C/F (ideal cargador GaN multipuerto)',
+          'eSIM o chip de datos para Europa',
+          'Rastreador de equipaje (AirTag / SmartTag) para maleta documentada',
+          'Audífonos (ideal con cancelación de ruido)',
+          'Muda de ropa interior y camiseta extra en equipaje de mano',
+          'Bolsa transparente Ziploc 1 L para líquidos (envases ≤ 100 ml)'
+        ]
+      },
+      {
+        category: '🧥 Ropa y Capas (Lisboa + Finlandia)',
+        items: [
+          'Camisetas base térmicas (lana merino o sintética)',
+          'Pantalones térmicos / leggings interiores (Finlandia)',
+          'Camisetas transpirables para Lisboa y Web Summit',
+          '2–3 suéteres ligeros o cárdigans (capas intermedias)',
+          'Buzo polar (fleece) o suéter grueso de lana',
+          'Jeans o pantalones cómodos de secado rápido',
+          'Pantalones cortavientos/impermeables (Laponia)',
+          'Chaqueta impermeable y cortavientos con capucha (Lisboa)',
+          'Parka o abrigo grueso de invierno impermeable (Finlandia)',
+          'Pijama abrigado y traje de baño (para sauna finlandesa)'
+        ]
+      },
+      {
+        category: '🥾 Calzado y Accesorios de Clima',
+        items: [
+          'Tenis/botas impermeables antideslizantes (adoquines de Lisboa)',
+          'Botas de invierno impermeables con forro térmico (Finlandia)',
+          '3–4 pares de medias de lana merino + pares extra',
+          'Gorro térmico que cubra las orejas',
+          'Guantes gruesos impermeables + guantes finos táctiles',
+          'Bufanda ligera (Lisboa) + cuello térmico/buff grueso (Finlandia)',
+          'Paraguas compacto resistente al viento',
+          'Reflector peatonal (heijastin) o comprarlo al llegar a Finlandia',
+          'Calentadores químicos de manos y pies (hand warmers)'
+        ]
+      },
+      {
+        category: '🛡️ Seguridad, Organización y Salud',
+        items: [
+          'Bolso cruzado o canguro antirrobo (Lisboa)',
+          'Organizadores de maleta (packing cubes) y candado TSA',
+          'Bolsa para ropa sucia y bolsa reutilizable de tela',
+          'Kit de vuelo: antifaz y tapones para los oídos',
+          'Botella de agua reutilizable (vacía al pasar seguridad)'
+        ]
+      },
+      {
+        category: '💊 Botiquín Mínimo desde Costa Rica',
+        items: [
+          'Analgésico / antipirético (paracetamol o ibuprofeno) en blíster original',
+          'Antidiarreico (loperamida) + sales de rehidratación oral + antiácido + probióticos',
+          'Antihistamínico no sedante + pastillas para garganta + spray nasal salino',
+          'Parches hidrocoloides para ampollas (Compeed) + curitas + gasa + desinfectante',
+          'Bálsamo labial reparador + crema densa sin agua + gotas lubricantes para ojos',
+          'Termómetro digital pequeño + melatonina (opcional) + receta médica (si aplica)'
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. DATOS DE FRASES CLAVE (PT-PT y FI-FI)
+    // =========================================================================
+    const phrasesPT = [
+      { es: 'Hola', local: 'Olá', pron: 'o-LÁ' },
+      { es: 'Buenos días', local: 'Bom dia', pron: 'bon DÍ-a' },
+      { es: 'Por favor', local: 'Por favor / Se faz favor', pron: 'se fash fa-VOR' },
+      { es: 'Muchas gracias', local: 'Muito obrigado', pron: 'MUIN-to o-bri-GÁ-du' },
+      { es: 'Disculpe', local: 'Desculpe / Com licença', pron: 'desh-KUL-pe' },
+      { es: '¿Habla inglés?', local: 'Fala inglês?', pron: 'FÁ-la in-GLÉSH?' },
+      { es: 'La cuenta, por favor', local: 'A conta, por favor', pron: 'a KON-ta, por fa-VOR' },
+      { es: 'Sin lactosa / Sin picante', local: 'Sem lactose / Sem picante', pron: 'seng lak-TÓ-ze / seng pi-KAN-te' },
+      { es: '¿Dónde está el metro / baño?', local: 'Onde fica o metro / a casa de banho?', pron: 'ON-de FÍ-ka u MÉ-tru / a KÁ-za de BÁ-ñu?' },
+      { es: '¡Salud!', local: 'Saúde!', pron: 'sa-Ú-de!' }
+    ];
+
+    const phrasesFI = [
+      { es: 'Hola', local: 'Moi / Hei', pron: 'moi / hei' },
+      { es: 'Buenos días', local: 'Hyvää huomenta', pron: 'JÜ-vaa JUO-men-ta' },
+      { es: 'Por favor', local: 'Kiitos / Ole hyvä', pron: 'KÍI-tos / O-le JÜ-va' },
+      { es: 'Muchas gracias', local: 'Kiitos paljon', pron: 'KÍI-tos PAL-yon' },
+      { es: 'Disculpe', local: 'Anteeksi', pron: 'AN-teek-si' },
+      { es: '¿Habla inglés?', local: 'Puhutko englantia?', pron: 'PU-jut-ko EN-glan-ti-a?' },
+      { es: 'La cuenta, por favor', local: 'Lasku, kiitos', pron: 'LAS-ku, KÍI-tos' },
+      { es: 'Sin lactosa / Sin picante', local: 'Laktoositon / Ei tulista', pron: 'LAK-too-si-ton / ei TU-lis-ta' },
+      { es: '¿Dónde está el metro / baño?', local: 'Missä on metro / vessa?', pron: 'MIS-sa on ME-tro / VES-sa?' },
+      { es: '¡Salud!', local: 'Kippis!', pron: 'KIP-pis!' }
+    ];
+
+    // =========================================================================
+    // 3. UTILIDAD DE NOTIFICACIONES (TOAST)
+    // =========================================================================
+    let toastTimer;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // =========================================================================
+    // 4. MODO OSCURO / CLARO
+    // =========================================================================
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeText = document.getElementById('themeText');
+
+    function applyTheme(isDark) {
+      document.documentElement.classList.toggle('dark', isDark);
+      themeIcon.textContent = isDark ? '☀️' : '🌙';
+      themeText.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
+      try { localStorage.setItem('guia_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+    }
+
+    // Inicializar tema según preferencia guardada o sistema
+    (function initTheme() {
+      let saved = null;
+      try { saved = localStorage.getItem('guia_theme'); } catch (e) {}
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      applyTheme(saved ? saved === 'dark' : prefersDark);
+    })();
+
+    themeToggle.addEventListener('click', () => {
+      applyTheme(!document.documentElement.classList.contains('dark'));
+    });
+
+    // =========================================================================
+    // 5. SISTEMA DE PESTAÑAS
+    // =========================================================================
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const tabPanels = document.querySelectorAll('.tab-panel');
+    let activeTab = 'general';
+
+    function switchTab(tabName) {
+      activeTab = tabName;
+      tabBtns.forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.setAttribute('aria-selected', isActive);
+        if (isActive) {
+          btn.className = 'tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-blue-700 text-white shadow-sm';
+        } else {
+          btn.className = 'tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        }
+      });
+
+      tabPanels.forEach(panel => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+    }
+
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        switchTab(btn.dataset.tab);
+        // Si había búsqueda activa, limpiar para evitar confusión
+        if (searchInput.value.trim() !== '') {
+          searchInput.value = '';
+          handleSearch();
+        }
+      });
+    });
+
+    // =========================================================================
+    // 6. RENDER Y PERSISTENCIA DEL CHECKLIST
+    // =========================================================================
+    function loadChecklistState() {
+      try {
+        return JSON.parse(localStorage.getItem(CHECKLIST_KEY)) || {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveChecklistState(state) {
+      try {
+        localStorage.setItem(CHECKLIST_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function updateChecklistProgress() {
+      const checkboxes = document.querySelectorAll('.chk-item');
+      const total = checkboxes.length;
+      const checked = Array.from(checkboxes).filter(c => c.checked).length;
+      const pct = total ? Math.round((checked / total) * 100) : 0;
+      document.getElementById('checklistPercent').textContent = `${pct}% (${checked}/${total})`;
+      document.getElementById('checklistBar').style.width = `${pct}%`;
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklistContainer');
+      const state = loadChecklistState();
+      container.innerHTML = '';
+
+      checklistData.forEach((group, gIdx) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-xl bg-slate-50 dark:bg-slate-800/60 p-4 border border-slate-200 dark:border-slate-700';
+
+        const title = document.createElement('h3');
+        title.className = 'font-bold text-sm text-slate-900 dark:text-white mb-3';
+        title.textContent = group.category;
+        card.appendChild(title);
+
+        const list = document.createElement('div');
+        list.className = 'space-y-2';
+
+        group.items.forEach((itemText, iIdx) => {
+          const id = `chk-${gIdx}-${iIdx}`;
+          const isChecked = !!state[id];
+
+          const label = document.createElement('label');
+          label.className = 'flex items-start gap-2.5 text-sm cursor-pointer select-none group';
+
+          const input = document.createElement('input');
+          input.type = 'checkbox';
+          input.id = id;
+          input.checked = isChecked;
+          input.className = 'chk-item mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer';
+
+          const span = document.createElement('span');
+          span.textContent = itemText;
+          span.className = isChecked
+            ? 'line-through text-slate-400 dark:text-slate-500 transition'
+            : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition';
+
+          input.addEventListener('change', () => {
+            const current = loadChecklistState();
+            current[id] = input.checked;
+            saveChecklistState(current);
+            span.className = input.checked
+              ? 'line-through text-slate-400 dark:text-slate-500 transition'
+              : 'text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition';
+            updateChecklistProgress();
+          });
+
+          label.appendChild(input);
+          label.appendChild(span);
+          list.appendChild(label);
+        });
+
+        card.appendChild(list);
+        container.appendChild(card);
+      });
+
+      updateChecklistProgress();
+    }
+
+    // Reinicio con confirmación inline (sin confirm())
+    const resetBtn = document.getElementById('resetChecklistBtn');
+    const resetBox = document.getElementById('resetConfirmBox');
+    resetBtn.addEventListener('click', () => resetBox.classList.remove('hidden'));
+    document.getElementById('confirmResetNo').addEventListener('click', () => resetBox.classList.add('hidden'));
+    document.getElementById('confirmResetYes').addEventListener('click', () => {
+      saveChecklistState({});
+      renderChecklist();
+      resetBox.classList.add('hidden');
+      showToast('Checklist reiniciado correctamente.');
+    });
+
+    // =========================================================================
+    // 7. FRASES CON WEB SPEECH API
+    // =========================================================================
+    function speakPhrase(text, lang) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Tu navegador no soporta síntesis de voz.');
+        return;
+      }
+      try {
+        window.speechSynthesis.cancel();
+        // Tomar solo la primera opción si hay barra "/"
+        const cleanText = text.split('/')[0].trim();
+        const utter = new SpeechSynthesisUtterance(cleanText);
+        utter.lang = lang;
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        showToast('No se pudo reproducir el audio en este dispositivo.');
+      }
+    }
+
+    function renderPhrases(containerId, list, langCode) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      list.forEach(p => {
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3';
+        card.innerHTML = `
+          <div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">${p.es}</div>
+            <div class="font-bold text-slate-900 dark:text-white text-sm mt-0.5">${p.local}</div>
+            <div class="text-xs text-indigo-600 dark:text-indigo-400 mt-0.5">🗣️ ${p.pron}</div>
+          </div>
+          <button type="button" aria-label="Escuchar ${p.local}"
+            class="flex-shrink-0 w-10 h-10 rounded-xl bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/50 dark:hover:bg-indigo-800 text-indigo-700 dark:text-indigo-300 flex items-center justify-center transition cursor-pointer">
+            🔊
+          </button>
+        `;
+        card.querySelector('button').addEventListener('click', () => speakPhrase(p.local, langCode));
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 8. BUSCADOR RÁPIDO GLOBAL
+    // =========================================================================
+    const searchInput = document.getElementById('searchInput');
+    const clearSearch = document.getElementById('clearSearch');
+    const searchStatus = document.getElementById('searchStatus');
+
+    function handleSearch() {
+      const query = searchInput.value.trim().toLowerCase();
+      clearSearch.classList.toggle('hidden', query === '');
+
+      const cards = document.querySelectorAll('.searchable-card');
+
+      if (query === '') {
+        // Restaurar vista normal por pestaña activa
+        searchStatus.classList.add('hidden');
+        cards.forEach(c => c.classList.remove('hidden'));
+        tabPanels.forEach(p => p.classList.toggle('hidden', p.id !== `tab-${activeTab}`));
+        return;
+      }
+
+      // Mostrar todas las pestañas temporalmente para buscar en toda la guía
+      let matches = 0;
+      tabPanels.forEach(p => p.classList.remove('hidden'));
+      cards.forEach(card => {
+        const text = card.textContent.toLowerCase();
+        const hit = text.includes(query);
+        card.classList.toggle('hidden', !hit);
+        if (hit) matches++;
+      });
+
+      searchStatus.classList.remove('hidden');
+      searchStatus.textContent = matches > 0
+        ? `Mostrando ${matches} sección(es) con "${searchInput.value.trim()}" en toda la guía.`
+        : `No se encontraron resultados para "${searchInput.value.trim()}".`;
+    }
+
+    searchInput.addEventListener('input', handleSearch);
+    clearSearch.addEventListener('click', () => {
+      searchInput.value = '';
+      handleSearch();
+      searchInput.focus();
+    });
+
+    // =========================================================================
+    // 9. INICIALIZACIÓN
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderChecklist();
+      renderPhrases('phrases-pt', phrasesPT, 'pt-PT');
+      renderPhrases('phrases-fi', phrasesFI, 'fi-FI');
+    });
+  </script>
+</body>
+</html>
