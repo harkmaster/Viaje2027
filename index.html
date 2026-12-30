@@ -2561,27 +2561,12 @@
       if (!('speechSynthesis' in window)) return;
       refreshVoicesList();
       startVoicePolling();
-
-      if (ttsEngine.unlocked) return;
-      try {
-        // Utterance silenciosa corta en gesto de usuario para desbloquear Safari/iOS
-        const warmUp = new SpeechSynthesisUtterance(' ');
-        warmUp.volume = 0;
-        warmUp.rate = 1.0;
-        warmUp.onend = () => {
-          ttsEngine.unlocked = true;
-          refreshVoicesList();
-          updateAllVoiceDiagnostics();
-        };
-        warmUp.onerror = () => {
-          refreshVoicesList();
-          updateAllVoiceDiagnostics();
-        };
-        window.speechSynthesis.speak(warmUp);
-        ttsEngine.unlocked = true;
-      } catch (e) {
-        // Continuar con diagnóstico
-      }
+      // NOTA iOS (corrección): ya NO se reproduce una utterance silenciosa de
+      // "desbloqueo". En iPhone esa utterance, seguida del cancel() de la frase
+      // real, dejaba la cola de speechSynthesis en mal estado y la frase nunca
+      // llegaba a sonar. El desbloqueo real en iOS es que speak() ocurra
+      // dentro del gesto del usuario, cosa que speakPhrase ya garantiza.
+      ttsEngine.unlocked = true;
     }
 
     function updateAllVoiceDiagnostics() {
@@ -2669,7 +2654,8 @@
     }
 
     function speakPhrase(text, lang, speakText) {
-      unlockAudioOnGesture();
+      ensureAudioContextUnlocked();
+      refreshVoicesList();
       const raw = (speakText || text || '').split('/')[0].trim();
       const { isApple } = isAppleMobileOrSafari();
 
@@ -2681,10 +2667,6 @@
       }
 
       clearSpeechTimers();
-      try {
-        window.speechSynthesis.cancel();
-      } catch (e) {}
-
       const voices = refreshVoicesList();
       const matchedVoice = findBestVoice(lang);
       const utter = new SpeechSynthesisUtterance(raw);
@@ -2692,7 +2674,7 @@
       if (matchedVoice) {
         utter.voice = matchedVoice;
       }
-      utter.rate = isApple ? 0.88 : 0.92;
+      utter.rate = isApple ? 0.9 : 0.92;
       utter.pitch = 1.0;
       utter.volume = 1.0;
 
@@ -2733,7 +2715,7 @@
         finishAttempt(false, errCode);
       };
 
-      // En Safari/iOS a veces speechSynthesis queda pausado tras cambiar de pestaña
+      // En Safari/iOS speechSynthesis a veces queda pausado tras cambiar de pestaña
       if (isApple && typeof window.speechSynthesis.resume === 'function') {
         ttsEngine.resumeInterval = setInterval(() => {
           if (settled) {
@@ -2748,31 +2730,36 @@
         }, 450);
       }
 
-      // Watchdog anti-cuelgue: si no arranca en 1.8s (o si no hay voces), dispara fallback suave
-      const timeoutMs = voices.length === 0 ? 1200 : 2200;
+      const doSpeak = () => {
+        if (settled) return;
+        try {
+          if (window.speechSynthesis.paused && typeof window.speechSynthesis.resume === 'function') {
+            window.speechSynthesis.resume();
+          }
+          window.speechSynthesis.speak(utter);
+        } catch (err) {
+          finishAttempt(false, err && err.message ? err.message : 'excepción al hablar');
+        }
+      };
+
+      // Watchdog anti-cuelgue: si la frase no arranca, se avisa y suena el tono guía
       ttsEngine.watchdogTimer = setTimeout(() => {
         if (!started && !settled) {
           try { window.speechSynthesis.cancel(); } catch (e) {}
           const reason = voices.length === 0 ? 'sin voces cargadas en Safari/iOS' : 'tiempo de espera agotado';
           finishAttempt(false, reason);
         }
-      }, timeoutMs);
+      }, 2600);
 
-      try {
-        // Pequeño retraso tras cancel() ayuda a evitar bug de Safari iOS al encadenar frases
-        setTimeout(() => {
-          if (settled) return;
-          try {
-            if (window.speechSynthesis.paused && typeof window.speechSynthesis.resume === 'function') {
-              window.speechSynthesis.resume();
-            }
-            window.speechSynthesis.speak(utter);
-          } catch (err) {
-            finishAttempt(false, err && err.message ? err.message : 'excepción al hablar');
-          }
-        }, isApple ? 60 : 0);
-      } catch (err) {
-        finishAttempt(false, err && err.message ? err.message : 'excepción inicial');
+      // CLAVE iOS: speak() debe ocurrir DENTRO del gesto del usuario (el clic en
+      // el botón) y SIN un cancel() previo innecesario: en WebKit, cancel() justo
+      // antes de speak() se "come" la utterance siguiente y no suena nada.
+      // Solo se cancela si algo está sonando o en cola, con un respiro de 150 ms.
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+        setTimeout(doSpeak, 150);
+      } else {
+        doSpeak();
       }
     }
 
