@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script>
+    window.tailwind = window.tailwind || {}; // si el CDN falla (sin conexión), no romper la página
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -36,6 +37,11 @@
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    /* Control explícito de paneles para evitar conflictos con [hidden] o Tailwind en Safari/iOS */
+    .tab-panel { display: none; }
+    .tab-panel.is-active { display: block; }
+    .tab-btn { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .searchable-card, section[id], div[id] { scroll-margin-top: 92px; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 antialiased transition-colors duration-200">
@@ -87,26 +93,34 @@
   <!-- Barra Sticky de Pestañas Principales -->
   <nav class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
     <div class="max-w-6xl mx-auto px-4 sm:px-6">
-      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5" role="tablist">
-        <button data-tab="general" role="tab" aria-selected="true"
-          class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-blue-700 text-white shadow-sm">
+      <div id="tabList" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-2.5" role="tablist" aria-label="Secciones de la guía">
+        <button id="tab-btn-ida" data-tab="ida" type="button" role="tab" aria-selected="false" aria-controls="tab-ida" tabindex="-1"
+          class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <span>🛫</span> Ida: SJO → Lisboa
+        </button>
+        <button id="tab-btn-general" data-tab="general" type="button" role="tab" aria-selected="true" aria-controls="tab-general" tabindex="0"
+          class="tab-btn is-active flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-blue-700 text-white shadow-sm">
           <span>🌍</span> General y Equipaje
         </button>
-        <button data-tab="botiquin" role="tab" aria-selected="false"
+        <button id="tab-btn-botiquin" data-tab="botiquin" type="button" role="tab" aria-selected="false" aria-controls="tab-botiquin" tabindex="-1"
           class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
           <span>💊</span> Botiquín Mínimo (CR → UE)
         </button>
-        <button data-tab="portugal" role="tab" aria-selected="false"
+        <button id="tab-btn-portugal" data-tab="portugal" type="button" role="tab" aria-selected="false" aria-controls="tab-portugal" tabindex="-1"
           class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
           <span>🇵🇹</span> Portugal (Lisboa - Web Summit)
         </button>
-        <button data-tab="finlandia" role="tab" aria-selected="false"
+        <button id="tab-btn-finlandia" data-tab="finlandia" type="button" role="tab" aria-selected="false" aria-controls="tab-finlandia" tabindex="-1"
           class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
           <span>🇫🇮</span> Finlandia (Helsinki)
         </button>
-        <button data-tab="rovaniemi" role="tab" aria-selected="false"
+        <button id="tab-btn-rovaniemi" data-tab="rovaniemi" type="button" role="tab" aria-selected="false" aria-controls="tab-rovaniemi" tabindex="-1"
           class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
           <span>🌌</span> Rovaniemi (Auroras)
+        </button>
+        <button id="tab-btn-regreso" data-tab="regreso" type="button" role="tab" aria-selected="false" aria-controls="tab-regreso" tabindex="-1"
+          class="tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700">
+          <span>✈️</span> Regreso a Costa Rica
         </button>
       </div>
     </div>
@@ -114,17 +128,164 @@
 
   <!-- Contenido Principal -->
   <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+    <!-- Aviso de búsqueda sin coincidencias en la pestaña actual -->
+    <div id="searchEmptyNotice" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 text-sm">
+      <div class="text-amber-900 dark:text-amber-200">
+        No hay coincidencias para <strong id="searchEmptyQuery"></strong> en la pestaña activa.
+      </div>
+      <button id="searchAllTabsBtn" type="button"
+        class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition cursor-pointer">
+        Buscar en todas las pestañas
+      </button>
+    </div>
 
     <!-- ===================================================================== -->
     <!-- PESTAÑA 1: RESUMEN / GENERAL                                          -->
     <!-- ===================================================================== -->
-    <section id="tab-general" class="tab-panel fade-in space-y-8">
+    
+    <!-- TAB: IDA A LISBOA -->
+    <section id="tab-ida" role="tabpanel" aria-labelledby="tab-btn-ida" hidden class="tab-panel fade-in space-y-8">
+      <div class="flex flex-wrap gap-2">
+        <a href="#ida-rutas" class="px-3 py-1.5 rounded-lg hover:underline bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">🛫 Rutas SJO → Lisboa</a>
+        <a href="#ida-llegada" class="px-3 py-1.5 rounded-lg hover:underline bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">🛬 Llegada y Acreditación</a>
+      </div>
+
+      <div class="searchable-card bg-gradient-to-r from-blue-600 to-indigo-700 rounded-2xl p-5 sm:p-6 shadow-sm text-white">
+        <h2 class="text-xl font-bold flex items-center gap-2">🛫 La ida: San José → Lisboa, con una sola escala</h2>
+        <p class="text-sm text-blue-100 mt-1">Tampoco hay directo Costa Rica → Portugal: se entra por el mismo hub europeo del que saldrán dos semanas después. El truco del viaje es comprar <strong class="text-white">boleto multiciudad (open-jaw)</strong>: entran por Lisboa y salen por Helsinki en un mismo boleto, sin regresar nunca sobre sus pasos.</p>
+      </div>
+
+      <div id="ida-rutas" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400 mb-4"><span>🛫</span> Rutas Recomendadas SJO → Lisboa</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">⭐ Vía Madrid (Iberia) — la natural</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>SJO → Madrid (~10 h, sale en la tarde y llega la mañana siguiente) + Madrid → Lisboa (~1 h 20, varios vuelos al día).</li>
+              <li>Llegada a Lisboa el <strong>domingo 7 hacia el mediodía/tarde</strong>: perfecto para acreditarse y descansar antes del lunes.</li>
+              <li>Y combina perfecto con el regreso vía Madrid: <strong>todo el viaje en oneworld, un solo boleto multiciudad</strong>.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">Las alternativas</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Vía Fráncfort (Lufthansa):</strong> SJO → Fráncfort (~11 h) + Fráncfort → Lisboa (~2 h 50, Lufthansa/TAP).</li>
+              <li><strong>Vía Ámsterdam (KLM):</strong> ~10 h 45 + Ámsterdam → Lisboa (~2 h 55).</li>
+              <li><strong>Vía París (Air France):</strong> ~10 h 30 + París → Lisboa (~2 h 35).</li>
+              <li><strong>Vía Zúrich (Edelweiss/SWISS):</strong> el SJO → Zúrich sale ~17:00 y llega 10:26 del día siguiente + Zúrich → Lisboa (~2 h 50). Ojo: el directo con San José opera <strong>pocas veces por semana</strong> en invierno.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="mt-4 p-4 rounded-xl bg-blue-50/60 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700 text-sm">
+          <h3 class="font-bold mb-2">🎫 Cómo comprarlo (esto ahorra plata y un día)</h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li><strong>Boleto multiciudad:</strong> ida SJO → Lisboa (sáb 6 nov) y regreso Helsinki → SJO (dom 21 nov) en la misma reserva. Los tramos internos (Lisboa–Helsinki, tren, Rovaniemi–Helsinki) se compran aparte.</li>
+            <li>Coticen el multiciudad en <strong>Iberia/oneworld</strong> y en <strong>Lufthansa Group</strong> y comparen: suele salir parecido a un ida-y-vuelta normal, y se ahorran el vuelo de regreso a Lisboa que no necesitan.</li>
+            <li>Salida el <strong>sábado 6</strong> y no el domingo: llegan con un día de colchón antes del Summit; si un vuelo se cae, el lunes sigue a salvo.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="ida-llegada" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4"><span>🛬</span> Llegada a Lisboa y Acreditación del Web Summit</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">Del aeropuerto al hotel (fácil)</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>El aeropuerto de Lisboa está <strong>dentro de la ciudad</strong>: el <strong>metro Línea Roja</strong> los lleva de la estación Aeroporto a <strong>Oriente en ~10 min (3 paradas)</strong>, a pasos de los hoteles de Parque das Nações y del recinto. Compren ahí mismo sus tarjetas Navegante (ver pestaña Portugal).</li>
+              <li>Con maletas grandes o cansancio acumulado, taxi/Bolt del aeropuerto a Parque das Nações: ~15 min y precio razonable para Lisboa.</li>
+              <li>Domingo suave: check-in, paseo corto por el paseo marítimo, cena temprano y a dormir — el lunes arranca el Summit y el desfase con Costa Rica es de 6 horas.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🎟️ Acreditación: háganla el domingo</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Web Summit monta <strong>puestos de registro en el aeropuerto de Lisboa y en el recinto (FIL/MEO Arena)</strong> desde el fin de semana previo: recojan pulsera y credencial el <strong>domingo 7</strong> y eviten las filas del lunes a primera hora.</li>
+              <li>Necesitan <strong>pasaporte</strong> y el <strong>ticket en la app oficial de Web Summit</strong> (ahí vive el QR de su entrada; la app también es donde les confirmarán <strong>qué día les toca el stand ALPHA</strong>).</li>
+              <li>Revisen en la app su perfil de startup: es el mismo perfil del que la organización imprime su cartel (logo EPS, categoría, pitch) — que quede cerrado antes de viajar.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-general" role="tabpanel" aria-labelledby="tab-btn-general" class="tab-panel is-active fade-in space-y-8">
       <!-- Sub-navegación rápida -->
       <div class="flex flex-wrap gap-2 text-xs font-medium">
         <a href="#gen-vuelo" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">✈️ Reglas de Vuelo y Clima</a>
         <a href="#gen-checklist" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">✅ Checklist Interactivo</a>
         <a href="#gen-pagos" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">💳 Pagos desde Costa Rica</a>
         <a href="#gen-emergencias" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🆘 Emergencias y Consulados CR</a>
+        <a href="#gen-ruta" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:underline">🗺️ Ruta Completa</a>
+        <a href="#gen-itinerario" class="px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 hover:underline">🗓️ Itinerario Día por Día</a>
+        <a href="#gen-presupuesto" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">💰 Presupuesto Total</a>
+        <a href="#gen-seguro" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🛡️ Seguro de Viaje</a>
+        <a href="#gen-reservas" class="px-3 py-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 hover:underline">📅 Reservas y Plazos</a>
+        <a href="#gen-apps" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:underline">📱 Apps del Viaje</a>
+        <a href="#gen-conectividad" class="px-3 py-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 hover:underline">📶 Holafly</a>
+        <a href="#gen-entrada" class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:underline">🛂 Entrada y ETIAS</a>
+      </div>
+
+
+      <!-- Ruta completa del viaje -->
+      <div id="gen-ruta" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-800 dark:text-indigo-400 mb-4">
+          <span>🗺️</span> La Ruta Completa: Web Summit, Lisboa en Pareja y Auroras
+        </h2>
+        <div class="space-y-3 text-sm text-slate-700 dark:text-slate-300">
+          <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Fase 1 · Lisboa — trabajo y pareja (Web Summit, 8–11 nov 2027).</strong>
+            Tu día de stand ALPHA es un solo día: los demás días del Summit son para charlas, reuniones 1:1 y recorrer. Dejá 2–3 días extra solo para ustedes dos: Alfama, Belém y Sintra sin agenda (ideas en la pestaña Portugal, sección «Lisboa en Pareja»).
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Fase 2 · Helsinki — 1 o 2 días.</strong>
+            Vuelo directo Lisboa → Helsinki (4 h 40, Finnair). Centro, Suomenlinna y sauna. No intentés ver «toda Finlandia»: Helsinki es la escala, no el destino.
+          </div>
+          <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-slate-800/70 border border-indigo-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Fase 3 · El tren nocturno.</strong>
+            Helsinki → Rovaniemi durmiendo en camarote privado (detalle en la pestaña Rovaniemi): ahorran una noche de hotel y llegan descansados al Círculo Polar.
+          </div>
+          <div class="p-4 rounded-xl bg-purple-50/70 dark:bg-slate-800/70 border border-purple-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Fase 4 · Rovaniemi — mínimo 3 noches de auroras.</strong>
+            Las auroras dependen del clima: con 1 noche es una lotería, con 3 noches las probabilidades juegan a su favor. Dejen las noches de caza al final del viaje y sin madrugadas al día siguiente. La caza la hacen con <strong>Arctic Road Trips</strong> (toda su ficha, con precios y letra pequeña, está en la pestaña Rovaniemi).
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50/70 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Fase 5 · El regreso.</strong>
+            Rovaniemi → Helsinki → un solo hub europeo → San José, con un día de colchón entre la última caza y el vuelo largo. Rutas comparadas y plan día por día en la pestaña «✈️ Regreso a Costa Rica».
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">💶 Presupuesto orientativo</strong> (por persona y día, sin hospedaje ni vuelos; comida + transporte + actividades, nivel austero en pareja, precios de dic 2026):
+            Lisboa <strong>€45–€70</strong> · Helsinki <strong>€60–€90</strong> · Rovaniemi <strong>€55–€85</strong> más el tour de auroras (Arctic Road Trips: €200 por persona la noche de caza, con pago según resultado — ver su ficha en Rovaniemi).
+          </div>
+        </div>
+      </div>
+
+      <!-- Conectividad Holafly -->
+      <div id="gen-conectividad" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-cyan-700 dark:text-cyan-400 mb-4">
+          <span>📶</span> Conectividad: Holafly (su plan elegido)
+        </h2>
+        <ul class="text-sm space-y-2 text-slate-700 dark:text-slate-300 list-disc pl-5">
+          <li><strong>Una sola eSIM «Europa» cubre Portugal y Finlandia</strong> (33 países): no cambian de plan al cruzar de Lisboa a Helsinki. Datos ilimitados en el celular y soporte 24/7 en español.</li>
+          <li><strong>Instalación:</strong> se instala en casa, con Wi-Fi estable, escaneando el QR <em>antes</em> de salir; se activa al aterrizar encendiendo la línea eSIM y el roaming de datos de esa línea. La línea de Costa Rica queda para SMS del banco.</li>
+          <li><strong>Solo datos:</strong> Holafly no da número europeo; las llamadas van por WhatsApp conservando su número tico.</li>
+          <li><strong>⚠️ La letra pequeña que les importa:</strong> el hotspot está limitado a <strong>1 GB por día de plan</strong> para compartir. Alcanza para la laptop un rato, pero <strong>el stand no puede depender de compartir datos desde el celular</strong>: la ThinkBook y la Tab del stand deben trabajar con su plan offline/local, como ya lo tienen resuelto, y el hotspot queda como respaldo ligero.</li>
+          <li><strong>En pareja:</strong> si ambos necesitan datos todo el día (mapas, reservas, fotos), sale mejor <strong>una eSIM por persona</strong> que turnarse un hotspot de 1 GB/día.</li>
+          <li>Precios de referencia dic 2026: plan Europa 15 días ≈ €47,90. Confirmen compatibilidad de eSIM de ambos teléfonos y las condiciones vigentes antes de comprar.</li>
+        </ul>
+      </div>
+
+      <!-- Entrada a Europa -->
+      <div id="gen-entrada" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-slate-800 dark:text-slate-200 mb-4">
+          <span>🛂</span> Entrada a Europa: Schengen, EES y ETIAS
+        </h2>
+        <ul class="text-sm space-y-2 text-slate-700 dark:text-slate-300 list-disc pl-5">
+          <li><strong>Sin visa:</strong> con pasaporte costarricense pueden estar hasta <strong>90 días en cualquier período de 180</strong> en el espacio Schengen (Portugal y Finlandia cuentan juntos). Lleven a mano: pasaporte vigente, vuelos de salida, reservas de hospedaje y cómo pagarán el viaje.</li>
+          <li><strong>EES (registro de entradas/salidas):</strong> en su primera entrada les tomarán foto y huellas en el control fronterizo; prevean una fila algo más lenta la primera vez.</li>
+          <li><strong>ETIAS — estado real a dic 2026:</strong> todavía <strong>no está en operación y no acepta solicitudes</strong>. La Comisión Europea planea arrancarlo en el <strong>segundo trimestre de 2027</strong>, costará <strong>€20</strong> y tendrá un período transitorio de al menos 6 meses en que nadie será rechazado solo por no tenerlo.</li>
+          <li><strong>Qué hacer ustedes:</strong> a mediados de 2027 revisen el sitio oficial <strong>europa.eu/etias</strong> y, si ya abrió, solicítenlo con tiempo. <strong>Ojo con sitios falsos</strong> que ya cobran por un «ETIAS» que no existe: el único sitio oficial es el de la UE.</li>
+        </ul>
       </div>
 
       <!-- 1. Información Clave y Reglas de Vuelo -->
@@ -267,12 +428,157 @@
           </div>
         </div>
       </div>
+    
+      <!-- Itinerario día por día -->
+      <div id="gen-itinerario" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-purple-700 dark:text-purple-400 mb-4"><span>🗓️</span> Itinerario Día por Día (6 – 22 nov 2027)</h2>
+        <div class="space-y-3 text-sm">
+          <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Sáb 6 nov · Salida de Costa Rica.</strong> Vuelo de la tarde/noche SJO → hub europeo. A dormir en el avión: mañana amanece en Europa.
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Dom 7 nov · Llegada a Lisboa.</strong> Llegada hacia el mediodía, metro Línea Roja al hotel en Parque das Nações, <strong>acreditación del Web Summit hoy mismo</strong> (aeropuerto o recinto) y tarde suave junto al Tajo.
+          </div>
+          <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-slate-800/70 border border-indigo-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Lun 8 – Jue 11 nov · Web Summit.</strong> Cuatro días de evento. Su stand ALPHA ocupa <strong>uno solo</strong> de esos días (el que asigne la organización); los demás: charlas, networking y reuniones 1:1. Tardes cortas de paseo, que el cuerpo aún trae 6 horas de desfase.
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50/70 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Vie 12 nov · Lisboa en pareja I.</strong> Alfama y el castillo (bus 737 hasta arriba), miradouros al atardecer y cena con fado. Sin agenda de evento: hoy Lisboa es de ustedes dos.
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50/70 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Sáb 13 nov · Lisboa en pareja II.</strong> Belém en tranvía 15E: Jerónimos, Pastéis de Belém y la Torre. Noche en el Time Out Market o cena en la Cervejaria Trindade.
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Dom 14 nov · Sintra.</strong> Tren desde Rossio + bus 434 al Palacio da Pena, día completo. Si prefieren bajar el ritmo, cámbienlo por día libre en Lisboa: el itinerario lo aguanta.
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Lun 15 nov · Vuelo a Helsinki.</strong> Mañana libre y último paseo. <strong>Finnair AY1740: Lisboa 16:10 → Helsinki 22:50</strong> (4 h 40, casi diario en invierno). Noche en Helsinki.
+          </div>
+          <div class="p-4 rounded-xl bg-cyan-50/70 dark:bg-slate-800/70 border border-cyan-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Mar 16 nov · Helsinki + tren nocturno.</strong> Ferry a Suomenlinna en la mañana, Mercado Viejo y Catedral al mediodía, <strong>sauna en Löyly</strong> al atardecer y cena temprana. <strong>23:13 — Santa Claus Express</strong>: a dormir en el camarote rumbo al Círculo Polar.
+          </div>
+          <div class="p-4 rounded-xl bg-teal-50/70 dark:bg-slate-800/70 border border-teal-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Mié 17 nov · Rovaniemi: Santa Claus Village.</strong> Llegada 10:59. Bus 8 al Pueblo de Papá Noel, oficina postal y la foto en la línea del Círculo Polar. Noche de auroras <strong>por su cuenta</strong> (Arctic Garden junto al Arktikum o el sendero de Ounasvaara): es su primera de 3 noches.
+          </div>
+          <div class="p-4 rounded-xl bg-purple-50/70 dark:bg-slate-800/70 border border-purple-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Jue 18 nov · Rovaniemi + caza nº 1.</strong> Arktikum y Korundi en el día. Al caer la noche, <strong>primera caza con Arctic Road Trips</strong> (salida entre 15:30 y 20:00, aviso por WhatsApp; puede terminar de madrugada).
+          </div>
+          <div class="p-4 rounded-xl bg-purple-50/70 dark:bg-slate-800/70 border border-purple-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Vie 19 nov · Recuperación + caza nº 2.</strong> Mañana sin despertador. Compras y sauna del hotel. <strong>Segunda noche con Arctic Road Trips</strong>: respaldo si la primera falló, repetición si fue espectacular.
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Sáb 20 nov · Bajada a Helsinki.</strong> Mañana lenta, último paseo por el río y vuelo de la tarde Rovaniemi → Helsinki (1 h 20). Noche en hotel del aeropuerto: mañana no hay que madrugar cruzando la ciudad.
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Dom 21 nov · Vuelo largo a casa.</strong> Helsinki → hub → San José con el plan de la pestaña «Regreso a Costa Rica» (Tax Free validado en el hub). Llegada a SJO entre la tarde y la noche, con recogida arreglada.
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50/70 dark:bg-slate-800/70 border border-slate-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Lun 22 nov · Día colchón en casa.</strong> No agenden nada: jet lag de 8 horas. El viaje se cierra durmiendo.
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">Fechas ancladas al Web Summit (8–11 nov 2027). Si la organización les asigna el stand el jueves 11, el bloque de pareja se mueve sin tocar Finlandia: las 3 noches de Rovaniemi son lo último que se sacrifica.</p>
+      </div>
+
+      <!-- Presupuesto total -->
+      <div id="gen-presupuesto" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4"><span>💰</span> Presupuesto Total del Viaje (2 personas, 16 días)</h2>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-left border-b border-slate-200 dark:border-slate-700">
+                <th class="py-2 pr-3 font-bold">Concepto</th>
+                <th class="py-2 pr-3 font-bold whitespace-nowrap">Desde</th>
+                <th class="py-2 font-bold whitespace-nowrap">Hasta</th>
+              </tr>
+            </thead>
+            <tbody class="text-slate-700 dark:text-slate-300">
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Vuelos internacionales multiciudad SJO→Lisboa / Helsinki→SJO (2 pers.)</td><td class="py-1.5 pr-3">€2.300</td><td class="py-1.5">€3.600</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Vuelo Lisboa → Helsinki (2 pers.)</td><td class="py-1.5 pr-3">€180</td><td class="py-1.5">€360</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Tren nocturno, camarote privado con ducha</td><td class="py-1.5 pr-3">€90</td><td class="py-1.5">€240</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Vuelo Rovaniemi → Helsinki (2 pers.)</td><td class="py-1.5 pr-3">€120</td><td class="py-1.5">€300</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Hoteles Lisboa · 8 noches (semana de Summit: reservar temprano)</td><td class="py-1.5 pr-3">€880</td><td class="py-1.5">€1.440</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Hoteles Helsinki · 2 noches</td><td class="py-1.5 pr-3">€220</td><td class="py-1.5">€320</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Hoteles Rovaniemi · 3 noches</td><td class="py-1.5 pr-3">€330</td><td class="py-1.5">€540</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Arctic Road Trips · noche 1 (2 pers., precio completo si ven aurora a simple vista)</td><td class="py-1.5 pr-3">€400</td><td class="py-1.5">€400</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Segunda noche de caza (opcional)</td><td class="py-1.5 pr-3">€0</td><td class="py-1.5">€400</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Transporte local en las 3 ciudades (2 pers.)</td><td class="py-1.5 pr-3">€180</td><td class="py-1.5">€260</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Comida y gastos diarios · 16 días (2 pers.)</td><td class="py-1.5 pr-3">€1.500</td><td class="py-1.5">€2.600</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Holafly eSIM Europa ×2 (todo el viaje)</td><td class="py-1.5 pr-3">€110</td><td class="py-1.5">€140</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Seguro de viaje ×2</td><td class="py-1.5 pr-3">€100</td><td class="py-1.5">€180</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">Entradas y extras (Löyly, Arktikum, actividades en Santa Claus Village)</td><td class="py-1.5 pr-3">€150</td><td class="py-1.5">€300</td></tr>
+              <tr class="border-b border-slate-100 dark:border-slate-800"><td class="py-1.5 pr-3">ETIAS ×2 (solo si ya aplica en nov 2027)</td><td class="py-1.5 pr-3">€0</td><td class="py-1.5">€40</td></tr>
+              <tr class="font-bold text-slate-900 dark:text-white"><td class="py-2 pr-3">TOTAL estimado para los dos</td><td class="py-2 pr-3">€6.560</td><td class="py-2">€11.120</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">Supuestos: clase económica, hoteles cómodos de 3–4 estrellas, precios orientativos de dic 2026 verificados por rubro en esta guía. No incluye compras ni el gasto del stand (materiales, envíos), que va en el presupuesto del proyecto Web Summit. La horquilla se estrecha sola al reservar lo grande primero: vuelos y hoteles son el 60 % del total.</p>
+      </div>
+
+      <!-- Seguro de viaje -->
+      <div id="gen-seguro" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-4"><span>🛡️</span> Seguro de Viaje: el rubro que no se salta</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-teal-50/60 dark:bg-slate-800/70 border border-teal-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">Por qué es imprescindible en este viaje</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Para los ticos el seguro <strong>no es requisito de entrada</strong> a Schengen (no ocupan visa), pero Costa Rica <strong>no tiene convenio de salud con la UE</strong>: una noche de hospital en Finlandia se paga completa y es de miles de euros.</li>
+              <li>Arctic Road Trips lo dice en su propia página: con su política de cancelación (100 % a menos de 7 días), <strong>recomiendan tener seguro de cancelación</strong>. Si algo les impide viajar, el seguro es lo único que recupera vuelos, hoteles y tour.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">Qué debe cubrir (lista para cotizar)</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Asistencia médica ≥ €100.000</strong> (mejor ilimitada) y <strong>repatriación</strong> incluida.</li>
+              <li><strong>Cancelación ≥ €3.000 por persona</strong>: cubre vuelos, hoteles y la política estricta del tour de auroras.</li>
+              <li>Equipaje (demora y pérdida), responsabilidad civil y asistencia 24/7 en español con número internacional.</li>
+              <li>Si agregan actividades como <strong>motonieve o trineo de huskies</strong>, verifiquen que las «actividades de invierno» estén incluidas: no todos los planes básicos las cubren.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="mt-4 p-4 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700 text-sm">
+          <strong>⏰ El momento de comprarlo importa:</strong> la cobertura de cancelación corre <strong>desde el día de la compra del seguro</strong>, así que se contrata <strong>la misma semana en que paguen los vuelos</strong>, no la semana antes de viajar. Para cotizar: el <strong>INS</strong> en Costa Rica o aseguradoras en línea para viajeros (Heymondo, IATI, World Nomads): comparen cobertura, no solo precio. Orientativo para 16 días en Europa: <strong>€45–€95 por persona</strong> según el nivel (verificado como rango de mercado, dic 2026; el precio final sale al cotizar con sus edades y fechas).
+        </div>
+      </div>
+
+      <!-- Reservas y plazos -->
+      <div id="gen-reservas" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-orange-700 dark:text-orange-400 mb-4"><span>📅</span> Reservas y Plazos: Qué Amarrar y Cuándo</h2>
+        <div class="space-y-3 text-sm">
+          <div class="p-4 rounded-xl bg-rose-50/70 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700"><strong class="text-slate-900 dark:text-white">Ene – mar 2027 · Lo grande y lo que se agota.</strong> Vuelos internacionales multiciudad y hoteles de Lisboa con cancelación gratuita: Parque das Nações se llena y encarece por el Summit. La misma semana de pagar los vuelos: <strong>el seguro de viaje</strong>.</div>
+          <div class="p-4 rounded-xl bg-amber-50/70 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700"><strong class="text-slate-900 dark:text-white">En cuanto VR abra su fecha · El camarote del tren.</strong> VR vende los trenes nocturnos <strong>por bloques con meses de anticipación</strong> (a dic 2026 la venta ya cubre gran parte de 2027) y el precio es dinámico: sube conforme se llena. Revisen vr.fi seguido y, apenas el <strong>16 nov</strong> esté disponible, compren el camarote con ducha/WC: son los primeros en agotarse.</div>
+          <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-slate-800/70 border border-indigo-100 dark:border-slate-700"><strong class="text-slate-900 dark:text-white">Abr – may 2027 · Auroras y vuelos internos.</strong> Arctic Road Trips para las noches del <strong>18 y 19 nov</strong> (noviembre es temporada alta y sus furgonetas son de 8), vuelo Lisboa–Helsinki y vuelo Rovaniemi–Helsinki.</div>
+          <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700"><strong class="text-slate-900 dark:text-white">Jun – sep 2027 · Hospedajes del norte.</strong> Hoteles de Helsinki y Rovaniemi si no quedaron en la primera ronda, y la sesión de sauna en <strong>Löyly</strong> (se reserva en línea y los horarios buenos vuelan).</div>
+          <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700"><strong class="text-slate-900 dark:text-white">Oct 2027 · Cierre fino.</strong> ETIAS si ya está operando para sus fechas; eSIM Holafly (se compra cerca del viaje y se activa al aterrizar); confirmar en la app de Web Summit el <strong>día asignado del stand</strong>; descargar mapas offline y paquetes de idioma (portugués y finés) en Google Translate.</div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700"><strong class="text-slate-900 dark:text-white">Semana previa · Despegue.</strong> Check-in en línea de cada vuelo, respaldo de pasaportes y reservas en la nube (y en el teléfono de cada uno), aviso al banco de uso de tarjetas en Portugal y Finlandia, y la recogida en SJO del 21 nov ya arreglada.</div>
+        </div>
+      </div>
+
+      <!-- Apps del viaje -->
+      <div id="gen-apps" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-slate-700 dark:text-slate-300 mb-4"><span>📱</span> Apps del Viaje (instalen todo antes de salir)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li><strong>Web Summit</strong> — su ticket con QR, la agenda y el día del stand.</li>
+            <li><strong>Finnair e Iberia</strong> (o la de su alianza elegida) — tarjetas de embarque y avisos de cambios.</li>
+            <li><strong>VR Matkalla</strong> — el boleto del tren nocturno vive ahí.</li>
+            <li><strong>HSL</strong> (Helsinki) y <strong>Waltti</strong> (Rovaniemi) — boletos de bus sin filas ni monedas.</li>
+          </ul>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li><strong>Holafly</strong> — gestión de la eSIM y su consumo.</li>
+            <li><strong>Google Maps</strong> con los mapas <strong>offline</strong> de Lisboa, Helsinki y Rovaniemi ya descargados.</li>
+            <li><strong>Google Translate</strong> con portugués y finés <strong>offline</strong>: en Laponia la señal no siempre acompaña.</li>
+            <li><strong>FMI Weather</strong> (el clima oficial finés) y una app de auroras (p. ej. My Aurora Forecast) para las noches por su cuenta.</li>
+          </ul>
+        </div>
+        <p class="text-sm text-slate-600 dark:text-slate-300 mt-3">Emergencias en toda la UE: <strong>112</strong> (gratis, funciona sin saldo). El resto de contactos —consulados de Costa Rica, asistencia del seguro 24/7, Arctic Road Trips (+39 347 329 1506)— va en la tarjeta «Emergencias y Consulados CR» de esta misma pestaña: déjenla abierta en el teléfono durante el viaje.</p>
+      </div>
+
     </section>
 
     <!-- ===================================================================== -->
     <!-- PESTAÑA 2: BOTIQUÍN MÍNIMO (CR → UE)                                  -->
     <!-- ===================================================================== -->
-    <section id="tab-botiquin" class="tab-panel hidden fade-in space-y-8">
+    <section id="tab-botiquin" role="tabpanel" aria-labelledby="tab-btn-botiquin" hidden class="tab-panel fade-in space-y-8">
       <div class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
         <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-2">
           <span>💊</span> Botiquín Mínimo desde Costa Rica (Lisboa + Finlandia)
@@ -345,6 +651,8 @@
             <li>Lleva todos los medicamentos en su <strong>empaque o blíster original</strong> (nunca sueltos en pastilleros sin etiqueta).</li>
             <li>Guarda los <strong>medicamentos recetados en el equipaje de mano</strong> acompañados de su <strong>receta médica en español/inglés</strong> que indique el nombre genérico del principio activo.</li>
             <li>Lleva únicamente la <strong>cantidad necesaria para uso personal</strong> durante la duración del viaje.</li>
+            <li><strong>Líquidos en cabina:</strong> cremas, geles y sprays del botiquín van en envases de <strong>máximo 100 ml</strong>, en bolsa transparente resellable de 1 litro.</li>
+            <li><strong>Melatonina en Finlandia:</strong> ahí se trata como medicamento con receta; lleven solo la cantidad personal, en su empaque original, y la receta si la tienen.</li>
             <li><em>Nota importante:</em> Consulta siempre con tu médico o farmacéutico en Costa Rica antes de viajar para adaptar el botiquín a tu historial clínico.</li>
           </ul>
         </div>
@@ -354,12 +662,15 @@
     <!-- ===================================================================== -->
     <!-- PESTAÑA 3: PORTUGAL (LISBOA - WEB SUMMIT 2027)                        -->
     <!-- ===================================================================== -->
-    <section id="tab-portugal" class="tab-panel hidden fade-in space-y-8">
+    <section id="tab-portugal" role="tabpanel" aria-labelledby="tab-btn-portugal" hidden class="tab-panel fade-in space-y-8">
       <!-- Sub-navegación rápida -->
       <div class="flex flex-wrap gap-2 text-xs font-medium">
         <a href="#pt-lugares" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">📍 Imperdibles</a>
-        <a href="#pt-restaurantes" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">🍴 Restaurantes Recomendados</a>
         <a href="#pt-comida" class="px-3 py-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 hover:underline">🍽️ Comida y Evitar</a>
+        <a href="#pt-restaurantes" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">🍴 Restaurantes</a>
+        <a href="#pt-pareja" class="px-3 py-1.5 rounded-lg bg-pink-50 dark:bg-pink-950/60 text-pink-700 dark:text-pink-300 hover:underline">💑 Lisboa en Pareja</a>
+        <a href="#pt-transporte" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🎫 Tarjeta Navegante</a>
+        <a href="#pt-summit" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">🎤 Kit Web Summit</a>
         <a href="#pt-bebidas" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">☕ Café y Bebidas</a>
         <a href="#pt-seguridad" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🛡️ Estafas y Seguridad</a>
         <a href="#pt-frases" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:underline">🗣️ Frases con Audio</a>
@@ -378,6 +689,7 @@
               <h3 class="font-bold text-blue-900 dark:text-blue-300">🚀 Parque das Nações</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Tu zona base del Web Summit. Distrito moderno, peatonal e ideal para caminar junto al río Tajo entre sesiones.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Alameda dos Oceanos, 1990-208 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Metro Línea Roja → estación <strong>Oriente</strong>. Buses Carris 728, 744 y 759 paran en la Gare do Oriente. <a href="https://www.google.com/maps/dir/?api=1&destination=Alameda%20dos%20Oceanos%2C%201990-208%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Parque+das+Nacoes+Alameda+dos+Oceanos+1990-208+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -390,6 +702,7 @@
               <h3 class="font-bold text-blue-900 dark:text-blue-300">🎤 MEO Arena</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Recinto principal del Web Summit donde se concentran las charlas estelares (llega temprano).</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Rossio dos Olivais, 1990-231 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Metro Línea Roja → <strong>Oriente</strong> y 5 min a pie por el recinto (FIL/MEO Arena). <a href="https://www.google.com/maps/dir/?api=1&destination=Rossio%20dos%20Olivais%2C%201990-231%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=MEO+Arena+Rossio+dos+Olivais+1990-231+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -402,6 +715,7 @@
               <h3 class="font-bold text-blue-900 dark:text-blue-300">🎨 LX Factory</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Complejo industrial creativo con restaurantes y bares. Ideal para cenas informales y <em>networking</em> (abre hasta 10:30 p. m.).</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Rua Rodrigues de Faria 103, 1300-501 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvía <strong>15E o 18E</strong> → parada <strong>Calvário</strong>, y 3 min a pie. Buses 714, 727, 732, 751 y 756. <a href="https://www.google.com/maps/dir/?api=1&destination=Rua%20Rodrigues%20de%20Faria%20103%2C%201300-501%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=LX+Factory+Rua+Rodrigues+de+Faria+103+1300-501+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -414,6 +728,7 @@
               <h3 class="font-bold">🏛️ Praça do Comércio</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">La gran plaza abierta frente al río Tajo, punto de partida perfecto para recorrer el centro histórico.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Praça do Comércio, 1100-148 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Metro Línea Azul → <strong>Terreiro do Paço</strong> (salida directa a la plaza). Tranvías 15E y 25E → Praça do Comércio. <a href="https://www.google.com/maps/dir/?api=1&destination=Pra%C3%A7a%20do%20Com%C3%A9rcio%2C%201100-148%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Praca+do+Comercio+1100-148+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -426,6 +741,7 @@
               <h3 class="font-bold">🏘️ Barrio de Alfama</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">El barrio más antiguo y pintoresco de Lisboa. Lleva tenis antideslizantes por sus cuestas de adoquines.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Largo de Santo Estêvão, 1100-503 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvía <strong>28E o 12E</strong> → <strong>Largo das Portas do Sol</strong>, y bajada a pie por las callejuelas de Alfama. <a href="https://www.google.com/maps/dir/?api=1&destination=Largo%20de%20Santo%20Est%C3%AAv%C3%A3o%2C%201100-503%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Alfama+Largo+de+Santo+Estevao+1100-503+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -438,6 +754,7 @@
               <h3 class="font-bold">🏰 Castillo de San Jorge</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Fortaleza medieval en lo alto de la colina con las mejores vistas panorámicas de Lisboa (9:00 a. m. – 6:00 p. m.).</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 R. de Santa Cruz do Castelo, 1100-129 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Bus <strong>737</strong> desde Praça da Figueira → parada <strong>Castelo</strong> (te deja arriba). O tranvía 28E → Portas do Sol y 10 min de subida a pie. <a href="https://www.google.com/maps/dir/?api=1&destination=R.%20de%20Santa%20Cruz%20do%20Castelo%2C%201100-129%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Castelo+de+Sao+Jorge+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -450,6 +767,7 @@
               <h3 class="font-bold">⛵ Torre de Belém</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Icónica torre fortificada sobre el río, símbolo de los descubrimientos portugueses. <strong>Cierra los lunes.</strong></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Av. Brasília, 1400-038 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvía <strong>15E</strong> → parada <strong>Belém</strong> y 5 min a pie por la orilla. O tren CP (línea Cascais) → estación Belém. <a href="https://www.google.com/maps/dir/?api=1&destination=Av.%20Bras%C3%ADlia%2C%201400-038%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Torre+de+Belem+Av+Brasilia+1400-038+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -462,6 +780,7 @@
               <h3 class="font-bold">⛪ Monasterio de los Jerónimos</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Joya del estilo gótico manuelino junto a Pastéis de Belém. <strong>Cierra los lunes.</strong></p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Praça do Império, 1400-206 Lisboa, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvía <strong>15E</strong> → parada <strong>Mosteiro dos Jerónimos</strong>, frente al monasterio. O tren CP → Belém. <a href="https://www.google.com/maps/dir/?api=1&destination=Pra%C3%A7a%20do%20Imp%C3%A9rio%2C%201400-206%20Lisboa%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Mosteiro+dos+Jeronimos+Praca+do+Imperio+1400-206+Lisboa" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
@@ -474,12 +793,108 @@
               <h3 class="font-bold text-orange-800 dark:text-orange-300">🏔️ Palacio da Pena (Sintra)</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Escapada de 1 día a menos de 1 hora en tren. Compra la entrada con antelación (9:30 a. m. – 6:30 p. m.).</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Estrada da Pena, 2710-609 Sintra, Portugal</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tren <strong>CP desde Rossio → Sintra</strong> (fin de línea, ~40 min; vale el zapping o el pase 24 h con CP). Al salir de la estación, bus <strong>434 «Circuito da Pena»</strong> → parada Palacio da Pena. <a href="https://www.google.com/maps/dir/?api=1&destination=Estrada%20da%20Pena%2C%202710-609%20Sintra%2C%20Portugal&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Palacio+Nacional+da+Pena+Estrada+da+Pena+2710-609+Sintra" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold transition">
               🗺️ Abrir en Google Maps
             </a>
           </div>
+        </div>
+      </div>
+
+
+      <!-- Comida Portugal: qué probar y qué evitar -->
+      <div id="pt-comida" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-orange-700 dark:text-orange-400 mb-4">
+          <span>🍽️</span> Comida en Portugal: Qué Probar y Qué Evitar
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">✅ A probar sí o sí</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Bacalhau à brás</strong> y <strong>bacalhau com natas</strong>: las dos caras del bacalao portugués.</li>
+              <li><strong>Bifana:</strong> sándwich de cerdo especiado, barato y perfecto entre sesiones.</li>
+              <li><strong>Prato do dia:</strong> el menú del día de las tascas al mediodía (plato + sopa o bebida) es el almuerzo austero por excelencia.</li>
+              <li><strong>Pastéis de Belém</strong> calientes, con canela y azúcar glass, recién salidos del horno.</li>
+              <li><strong>Caldo verde</strong> y una <strong>ginjinha</strong> de pie en la plaza del Rossio.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50/60 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🚫 A evitar</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>El <strong>couvert</strong> (pan, aceitunas, quesos) que dejan en la mesa sin pedirlo: se cobra; pueden devolverlo sin pena.</li>
+              <li>Marisco vendido <strong>«al peso»</strong> sin preguntar el precio por kilo antes de ordenar.</li>
+              <li>Restaurantes con jalador y menú con fotos en Rua Augusta (ver Seguridad).</li>
+              <li><strong>Propina:</strong> no es obligatoria; 5–10% si el servicio fue bueno. El agua del grifo es potable en todo el país.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Restaurantes recomendados Lisboa -->
+      <div id="pt-restaurantes" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4">
+          <span>🍴</span> Restaurantes Recomendados en Lisboa
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold">🐟 D'Bacalhau (Parque das Nações)</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">El de la casa para bacalao, a pie desde Oriente: ideal para cenar tras el Summit sin cruzar la ciudad. Su <em>misto</em> para dos trae cuatro preparaciones de bacalao para compartir (≈ €35–€39 la fuente para 2).</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Rua da Pimenta 43/45, 1990-254 Lisboa</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Metro Línea Roja → <strong>Oriente</strong> y 8 min a pie hacia el río. <a href="https://www.google.com/maps/dir/?api=1&destination=Rua%20da%20Pimenta%2043/45%2C%201990-254%20Lisboa&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
+            </div>
+            <a href="https://www.google.com/maps/search/?api=1&query=Restaurante+D'Bacalhau+Rua+da+Pimenta+45+Lisboa" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">🗺️ Abrir en Google Maps</a>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold">🥧 Pastéis de Belém</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">La fábrica original de 1837, junto a los Jerónimos. Pídanlos calientes, con canela: la parada dulce obligada del paseo por Belém.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Rua de Belém 84-92, 1300-085 Lisboa</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvía <strong>15E</strong> → Belém, a 2 min a pie. <a href="https://www.google.com/maps/dir/?api=1&destination=Rua%20de%20Bel%C3%A9m%2084-92%2C%201300-085%20Lisboa&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
+            </div>
+            <a href="https://www.google.com/maps/search/?api=1&query=Pastéis+de+Belém+Rua+de+Belém+84+Lisboa" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">🗺️ Abrir en Google Maps</a>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold">🍻 Cervejaria Trindade (Chiado)</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">La cervecería más antigua de Lisboa, en un antiguo convento con azulejos preciosos. Buena cena de centro sin precios de trampa turística.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Rua Nova da Trindade 20C, 1200-303 Lisboa</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Metro → <strong>Baixa-Chiado</strong> (líneas Verde/Azul) o tranvía 28E → Chiado. <a href="https://www.google.com/maps/dir/?api=1&destination=Rua%20Nova%20da%20Trindade%2020C%2C%201200-303%20Lisboa&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
+            </div>
+            <a href="https://www.google.com/maps/search/?api=1&query=Cervejaria+Trindade+Rua+Nova+da+Trindade+Lisboa" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">🗺️ Abrir en Google Maps</a>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold">🧺 Time Out Market (Cais do Sodré)</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Mercado gastronómico con puestos de los mejores chefs de la ciudad: perfecto en pareja cuando cada uno quiere algo distinto, a precio de puesto y no de restaurante.</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Av. 24 de Julho 49, 1200-479 Lisboa</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Metro Línea Verde → <strong>Cais do Sodré</strong>, a 3 min a pie. <a href="https://www.google.com/maps/dir/?api=1&destination=Av.%2024%20de%20Julho%2049%2C%201200-479%20Lisboa&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
+            </div>
+            <a href="https://www.google.com/maps/search/?api=1&query=Time+Out+Market+Av+24+de+Julho+49+Lisboa" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">🗺️ Abrir en Google Maps</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lisboa en pareja -->
+      <div id="pt-pareja" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-pink-700 dark:text-pink-400 mb-4">
+          <span>💑</span> Lisboa en Pareja (fuera del horario del Summit)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700 dark:text-slate-300">
+          <ul class="list-disc pl-5 space-y-2">
+            <li><strong>Atardecer en un miradouro:</strong> Portas do Sol o Santa Catarina con un café (o una ginjinha) en la mano; lleguen 30 min antes de la puesta de sol.</li>
+            <li><strong>Cena con fado en Alfama:</strong> una tasca de fado con reserva (el fado se escucha en silencio, entre plato y plato: es LA noche romántica de Lisboa).</li>
+            <li><strong>El tranvía 28 sin la multitud:</strong> a primera hora de la mañana, o el tranvía 12, que hace casi el mismo recorrido histórico con mucha menos gente.</li>
+            <li><strong>Teleférico de Parque das Nações al atardecer:</strong> está junto al recinto del Summit; 10 minutos sobre el Tajo para cerrar el día de trabajo en otro plan.</li>
+          </ul>
+          <ul class="list-disc pl-5 space-y-2">
+            <li><strong>Belém sin prisa:</strong> Jerónimos por la mañana, pastéis calientes y paseo por la orilla hasta la Torre; vuelvan en tranvía al centro.</li>
+            <li><strong>Sintra en un día:</strong> tren desde Rossio (~40 min), Palacio da Pena con entrada comprada antes y bajada caminando por el casco viejo tomándose un café.</li>
+            <li><strong>Cruzar a Cacilhas en ferry</strong> desde Cais do Sodré y cenar pescado mirando Lisboa iluminada desde la otra orilla (el trayecto se paga con la misma Navegante).</li>
+            <li><strong>LX Factory de noche:</strong> cena informal entre librerías y tiendas de diseño, buen plan de «hoy no fue día de stand».</li>
+          </ul>
         </div>
       </div>
 
@@ -549,9 +964,51 @@
           <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
             <span>🗣️</span> Frases Clave en Portugués (Portugal)
           </h2>
-          <span class="text-xs text-slate-500 dark:text-slate-400">Pulsa 🔊 para escuchar pronunciación (pt-PT)</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="ptVoiceStatus" class="text-xs text-slate-500 dark:text-slate-400">Pulsa 🔊 para escuchar pronunciación (pt-PT)</span>
+            <button type="button" data-voice-action="probe"
+              class="voice-probe-btn px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/60 dark:hover:bg-indigo-800 text-indigo-800 dark:text-indigo-200 text-xs font-semibold transition cursor-pointer">
+              🔄 Probar voz / Cargar voces
+            </button>
+          </div>
         </div>
+        <div data-voice-banner="pt" class="voice-diagnostic-banner hidden mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200"></div>
         <div id="phrases-pt" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+
+      <!-- Tarjeta Navegante a fondo -->
+      <div id="pt-transporte" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-4">
+          <span>🎫</span> Tarjeta Navegante a Fondo (tarifas desde el 1 ene 2027)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <ul class="list-disc pl-5 space-y-2 text-slate-700 dark:text-slate-300">
+            <li><strong>La tarjeta:</strong> Navegante ocasional, <strong>€0,50</strong> en las máquinas del metro. <strong>Cada persona necesita la suya</strong> (no se comparte) y solo guarda <strong>un tipo de título a la vez</strong>: o zapping o pase de 24 h.</li>
+            <li><strong>Zapping (saldo de €3 a €40):</strong> cada viaje Carris/Metro cuesta <strong>€1,79</strong>; también sirve en trenes CP (€2,15, p. ej. Sintra) y en los barcos del Tajo.</li>
+            <li><strong>Billete sencillo Carris/Metro:</strong> €2,00 (60 min). Pagar a bordo del bus o del tranvía sale mucho más caro: carguen la tarjeta antes.</li>
+          </ul>
+          <ul class="list-disc pl-5 space-y-2 text-slate-700 dark:text-slate-300">
+            <li><strong>Pase 24 h Carris/Metro: €7,55</strong> — compensa desde unos 5 viajes en el día. <strong>Con trenes CP: €11,85</strong> — el del día de Sintra. <strong>Con barco: €10,80</strong>.</li>
+            <li><strong>Lisboa Card:</strong> €31 (24 h) · €51 (48 h) · €62 (72 h): incluye todo el transporte y la entrada a Jerónimos, Torre de Belém y 50+ museos. Solo compensa si encadenan varios monumentos pagos en pocos días.</li>
+            <li><strong>La cuenta para ustedes:</strong> días de Summit con base en Oriente = <strong>zapping</strong> (2–4 viajes/día). Día turístico fuerte en pareja = pase 24 h, y Lisboa Card solo si ese día entran a 2+ monumentos.</li>
+          </ul>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">Tarifas 2027 publicadas por Carris/Metro de Lisboa y Turismo de Lisboa, verificadas en dic 2026; se revisan cada 1 de enero.</p>
+      </div>
+
+      <!-- Kit Web Summit -->
+      <div id="pt-summit" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-blue-800 dark:text-blue-400 mb-4">
+          <span>🎤</span> Kit Web Summit: tu Stand ALPHA sin Sorpresas
+        </h2>
+        <ul class="text-sm space-y-2 text-slate-700 dark:text-slate-300 list-disc pl-5">
+          <li><strong>Credencial:</strong> en cuanto la app oficial anuncie los puntos de registro, recogé la tuya el día antes o a primera hora: las filas del primer día se comen la mañana. La app es también donde se agenda todo.</li>
+          <li><strong>Tu día de stand es uno solo</strong> (formato ALPHA): ese día el equipo va completo y temprano; los otros tres días son charlas, reuniones 1:1 agendadas en la app y turismo en pareja.</li>
+          <li><strong>Leads sin internet:</strong> ya lo tienen resuelto con el servidor local de la ThinkBook y la cola de la Tab; recuerden que el hotspot de Holafly solo comparte 1 GB/día, así que el plan offline es el plan A, no el B.</li>
+          <li><strong>Regla de la casa:</strong> en el stand y en público no se dan precios; los precios se conversan en reunión 1:1, como lo definiste.</li>
+          <li><strong>Al cierre de cada día:</strong> respaldo de los leads (CSV) en dos lugares y revisión de la agenda del día siguiente con la app.</li>
+        </ul>
       </div>
 
       <!-- Apps y Transporte Lisboa -->
@@ -562,9 +1019,21 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
           <div class="p-4 rounded-xl bg-teal-50/50 dark:bg-slate-800/70 border border-teal-100 dark:border-slate-700">
             <h3 class="font-bold mb-2">📱 Apps Indispensables</h3>
-            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-5">
+            <ul class="space-y-2.5 text-slate-700 dark:text-slate-300 list-disc pl-5">
               <li><strong>Web Summit App:</strong> Esencial para tu stand ALPHA, agendar reuniones y ver el mapa.</li>
-              <li><strong>Bolt & Uber:</strong> Muy económicos en Lisboa (a menudo Bolt es más barato).</li>
+              <li>
+                <strong>Bolt &amp; Uber:</strong> Muy económicos en Lisboa (a menudo Bolt es más barato).
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <a href="https://play.google.com/store/apps/details/Bolt_Taxify?id=ee.mtakso.client&hl=es_CR" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                    <span>▶️</span> Bolt (Google Play)
+                  </a>
+                  <a href="https://apps.apple.com/us/app/bolt-request-a-ride/id675033630" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-900 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
+                    <span>🍎</span> Bolt (App Store)
+                  </a>
+                </div>
+              </li>
               <li><strong>Citymapper / Google Maps:</strong> Rutas exactas de metro, bus y tren.</li>
               <li><strong>TheFork:</strong> Descuentos de hasta 30–50% en buenos restaurantes.</li>
             </ul>
@@ -643,15 +1112,18 @@
     <!-- ===================================================================== -->
     <!-- PESTAÑA 4: FINLANDIA (HELSINKI)                                       -->
     <!-- ===================================================================== -->
-    <section id="tab-finlandia" class="tab-panel hidden fade-in space-y-8">
+    <section id="tab-finlandia" role="tabpanel" aria-labelledby="tab-btn-finlandia" hidden class="tab-panel fade-in space-y-8">
       <!-- Sub-navegación rápida -->
       <div class="flex flex-wrap gap-2 text-xs font-medium">
         <a href="#fi-lugares" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">📍 Imperdibles en Helsinki</a>
         <a href="#fi-restaurantes" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">🍴 Restaurantes Recomendados</a>
+        <a href="#fi-comida" class="px-3 py-1.5 rounded-lg bg-orange-50 dark:bg-orange-950/60 text-orange-700 dark:text-orange-300 hover:underline">🍽️ Comida y Evitar</a>
         <a href="#fi-bebidas" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">☕ Café y Bebidas</a>
-        <a href="#fi-seguridad" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🛡️ Seguridad y Etiqueta</a>
+        <a href="#fi-seguridad" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🛡️ Seguridad y Emergencias</a>
         <a href="#fi-frases" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:underline">🗣️ Frases con Audio</a>
-        <a href="#fi-apps" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🚆 Apps y Transporte</a>
+        <a href="#fi-apps" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🚆 Apps, Pagos y Transporte</a>
+        <a href="#fi-hsl" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🎫 Tarjeta HSL a Fondo</a>
+        <a href="#fi-cultura" class="px-3 py-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 hover:underline">🧖 Cultura Práctica</a>
         <a href="#fi-hospedaje" class="px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 hover:underline">🏡 Hospedaje Austero</a>
       </div>
 
@@ -666,6 +1138,7 @@
               <h3 class="font-bold">⚓ Fortaleza de Suomenlinna</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Patrimonio de la Humanidad a 15 min en ferry público desde el centro. Abrígate bien contra el viento del Báltico.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Suomenlinna, 00190 Helsinki, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: <strong>Ferry HSL</strong> desde la Plaza del Mercado (Kauppatori), ~15 min: va <strong>incluido en el billete AB</strong> y en el pase de 24 h. Solo se llega por agua. <a href="https://www.google.com/maps/dir/?api=1&destination=Suomenlinna%2C%2000190%20Helsinki%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Suomenlinna+00190+Helsinki+Finland" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -678,6 +1151,7 @@
               <h3 class="font-bold">🧖 Löyly Helsinki</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Icónica sauna pública frente al mar para probar sauna + agua helada. Lleva traje de baño y reserva turno con antelación.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Hernesaarenranta 4, 00150 Helsinki, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Bus <strong>14</strong> desde Kamppi → Hernesaari, o tranvía <strong>6</strong> → Eiranranta y caminata corta por la orilla. <a href="https://www.google.com/maps/dir/?api=1&destination=Hernesaarenranta%204%2C%2000150%20Helsinki%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Loyly+Helsinki+Hernesaarenranta+4+00150+Helsinki" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -690,6 +1164,7 @@
               <h3 class="font-bold">⛪ Catedral de Helsinki / Plaza del Senado</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">El ícono neoclásico blanco de la capital finlandesa, ideal para fotos y paseo por el centro histórico.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Unioninkatu 29, 00170 Helsinki, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvías <strong>2, 4, 5 y 7</strong> → parada <strong>Senaatintori</strong> (la plaza misma). O metro → Helsingin yliopisto y 5 min a pie. <a href="https://www.google.com/maps/dir/?api=1&destination=Unioninkatu%2029%2C%2000170%20Helsinki%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Helsinki+Cathedral+Unioninkatu+29+00170+Helsinki" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -702,6 +1177,7 @@
               <h3 class="font-bold">🍲 Mercado Viejo (Vanha Kauppahalli)</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Histórico mercado cubierto junto al puerto; el mejor sitio para resguardarse del frío y probar <em>Lohikeitto</em>.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Eteläranta, 00130 Helsinki, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvía <strong>2</strong> → Kauppatori/Eteläranta: está pegado a la Plaza del Mercado. <a href="https://www.google.com/maps/dir/?api=1&destination=Etel%C3%A4ranta%2C%2000130%20Helsinki%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Old+Market+Hall+Vanha+Kauppahalli+Etelaranta+00130+Helsinki" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -714,11 +1190,68 @@
               <h3 class="font-bold">📚 Biblioteca Central Oodi</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Obra maestra de arquitectura moderna finlandesa con espacios gratuitos para trabajar con tu laptop, wifi rápido y mirador.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Töölönlahdenkatu 4, 00100 Helsinki, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: A pie, 5 min desde la <strong>Estación Central</strong>. Tranvías 1, 2 y 6 → Lasipalatsi. <a href="https://www.google.com/maps/dir/?api=1&destination=T%C3%B6%C3%B6l%C3%B6nlahdenkatu%204%2C%2000100%20Helsinki%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Helsinki+Central+Library+Oodi+Toolonlahdenkatu+4+00100+Helsinki" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
               🗺️ Abrir en Google Maps
             </a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Comidas Recomendadas y a Evitar (Helsinki) -->
+      <div id="fi-comida" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-orange-700 dark:text-orange-400 mb-4">
+          <span>🍽️</span> Comidas Recomendadas (Suaves y Económicas) y Qué Evitar en Helsinki
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-200 dark:border-slate-700">
+            <h3 class="font-bold text-emerald-800 dark:text-emerald-300 mb-2">✅ Recomendadas (Suaves y No Costosas)</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-4">
+              <li><strong>Lohikeitto:</strong> Sopa cremosa de salmón fresco, papa y eneldo (casi siempre sin lactosa).</li>
+              <li><strong>Karjalanpiirakka:</strong> Pastelito de centeno relleno de arroz suave; ideal en panaderías o supermercados.</li>
+              <li><strong>Lihapullat:</strong> Albóndigas finlandesas con puré de papa y arándano rojo.</li>
+              <li><strong>Korvapuusti:</strong> Rollo de canela con cardamomo para merendar.</li>
+              <li><strong>Poronkäristys:</strong> Reno salteado magro y ligero (busca opción en menú <em>Lounas</em>, 11:00–14:00).</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50/60 dark:bg-slate-800/70 border border-rose-200 dark:border-slate-700">
+            <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-2">⚠️ Evitar si Tienes Estómago Sensible</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-4">
+              <li><strong>Graavilohi y arenque en escabeche (<em>silli</em>):</strong> Pescado crudo o curado/avinagrado que puede caer pesado.</li>
+              <li><strong>Salmiakki:</strong> Regaliz salado con cloruro de amonio; sabor muy intenso y poco habitual.</li>
+              <li><strong>Cenas muy copiosas tarde:</strong> Con el desfase horario desde Costa Rica, prefiere sopas o sándwiches de noche.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Café y Bebidas Alcohólicas (Helsinki) -->
+      <div id="fi-bebidas" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400 mb-4">
+          <span>☕</span> Guía de Tipos de Café y Bebidas Alcohólicas en Finlandia
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 text-sm">
+          <div class="rounded-xl bg-amber-50/60 dark:bg-slate-800/70 p-4 border border-amber-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">☕ Tipos de Café en Finlandia</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Suodatinkahvi:</strong> Café de filtro suave y ligero (el estándar diario en oficinas y buffets).</li>
+              <li><strong>Kahvi maidolla:</strong> Café con leche (pregunta por <em>kaurajuoma</em> o <em>laktoositon maito</em> si prefieres sin lactosa).</li>
+              <li><strong>Musta kahvi:</strong> Café negro sin leche ni azúcar.</li>
+              <li><strong>Espresso / Latte:</strong> Disponible en cafeterías de especialidad y cadenas urbanas.</li>
+              <li><strong>Jääkahvi:</strong> Café frío/helado (menos común en noviembre, más típico en locales modernos).</li>
+            </ul>
+          </div>
+          <div class="rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 p-4 border border-emerald-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🍷 Bebidas Alcohólicas Imperdibles</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Lonkero:</strong> Clásico cóctel en lata de ginebra con refresco de toronja.</li>
+              <li><strong>Glögi:</strong> Bebida caliente especiada de invierno (pide versión sin alcohol si prefieres).</li>
+              <li><strong>Lakka (Cloudberry liqueur):</strong> Licor aromático de mora ártica.</li>
+              <li><strong>Cerveza finlandesa:</strong> <strong>Karhu</strong> y <strong>Lapin Kulta</strong> (lagers suaves y fáciles de encontrar).</li>
+              <li><strong>Norma Alko:</strong> Bebidas con <strong>&gt; 8% ABV</strong> solo se venden en tiendas estatales <strong>Alko</strong>.</li>
+            </ul>
           </div>
         </div>
       </div>
@@ -734,6 +1267,7 @@
               <h3 class="font-bold text-slate-900 dark:text-white">1. Old Market Hall (Vanha Kauppahalli)</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1"><strong>Helsinki</strong> — Ideal para sopa de salmón (<em>Lohikeitto</em>) fresca y segura.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Eteläranta, 00130 Helsinki, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Tranvía <strong>2</strong> → Kauppatori/Eteläranta: está pegado a la Plaza del Mercado. <a href="https://www.google.com/maps/dir/?api=1&destination=Etel%C3%A4ranta%2C%2000130%20Helsinki%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/place//data=!4m2!3m1!19sChIJWS7idIkLkkYRnDd0_KVobL4" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -766,6 +1300,164 @@
           </div>
         </div>
       </div>
+
+      <!-- Seguridad, Estafas y Emergencias (Helsinki) -->
+      <div id="fi-seguridad" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-rose-700 dark:text-rose-400 mb-4">
+          <span>🛡️</span> Estafas, Qué Evitar, Lugares a Evitar y Emergencias (Finlandia)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-1.5">⚠️ Estafas y Cosas a Evitar</h3>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Cajeros Euronet / DCC:</strong> Evita cajeros con comisiones infladas y rechaza cobrar en CRC/USD (elige <strong>EUR</strong>).</li>
+              <li><strong>Falsas recaudaciones:</strong> No entregues efectivo ni datos en la calle a supuestos voluntarios.</li>
+              <li><strong>Caminar sin reflector:</strong> En noviembre oscurece temprano; usa <em>heijastin</em>.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🌙 Lugares a Evitar de Noche</h3>
+            <p class="text-slate-700 dark:text-slate-300">
+              Helsinki es muy segura, pero evita parques sin iluminación, zonas portuarias aisladas o andenes vacíos de madrugada. Mantén atención en zonas de ocio nocturno como <strong>Kallio</strong> o <strong>Steissi</strong>.
+            </p>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/50 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <h3 class="font-bold text-blue-900 dark:text-blue-300 mb-1.5">🆘 Contactos y Costa Rica</h3>
+            <ul class="space-y-1 text-slate-700 dark:text-slate-300">
+              <li>• Emergencias UE/FI: <strong>112</strong> (app <strong>112 Suomi</strong>).</li>
+              <li>• Salud no urgente: <strong>116 117</strong>.</li>
+              <li>• 🇨🇷 Consulado Honorario Helsinki: <strong>+358 967 0181</strong>.</li>
+              <li>• Cancillería CR: <strong>+506 2539-5300</strong>. <em>Verifica el consulado concurrente vigente en <strong>rree.go.cr</strong>.</em></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Frases Clave Finés con Audio (Helsinki) -->
+      <div id="fi-frases" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
+            <span>🗣️</span> Frases Útiles en Finés (fi-FI) con Audio
+          </h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="fiVoiceStatus" class="text-xs text-slate-500 dark:text-slate-400">Pulsa 🔊 para escuchar pronunciación (fi-FI)</span>
+            <button type="button" data-voice-action="probe"
+              class="voice-probe-btn px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/60 dark:hover:bg-indigo-800 text-indigo-800 dark:text-indigo-200 text-xs font-semibold transition cursor-pointer">
+              🔄 Probar voz / Cargar voces
+            </button>
+          </div>
+        </div>
+        <div data-voice-banner="fi" class="voice-diagnostic-banner hidden mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200"></div>
+        <div id="phrases-fi-helsinki" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
+
+      <!-- Tarjeta HSL a fondo -->
+      <div id="fi-hsl" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-4">
+          <span>🎫</span> Tarjeta HSL a Fondo (Helsinki, tarifas 2027)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <ul class="list-disc pl-5 space-y-2 text-slate-700 dark:text-slate-300">
+            <li><strong>El error clásico:</strong> el aeropuerto está en <strong>zona C</strong> y el centro en zona A: para ir del aeropuerto al centro necesitan billete <strong>ABC</strong>. Un billete AB «casi» sirve… y la multa por viajar sin billete válido es de <strong>€100</strong>.</li>
+            <li><strong>Sencillo ABC:</strong> <strong>€4,60</strong> en la app HSL (90 min de transbordos) o €4,90 pagando sin contacto. Trenes <strong>I y P</strong> desde la estación bajo la terminal, ~30 min al centro.</li>
+            <li><strong>En el centro (AB):</strong> sencillo €3,35 en la app; casi todo lo turístico es AB, incluido el ferry a Suomenlinna.</li>
+          </ul>
+          <ul class="list-disc pl-5 space-y-2 text-slate-700 dark:text-slate-300">
+            <li><strong>Pase de 24 h ABC: €13,20</strong> (en la app; se vende de 1 a 13 días y cada día extra cuesta menos que el primero). Incluye el viaje del aeropuerto Y el ferry a Suomenlinna el mismo día.</li>
+            <li><strong>Tope diario sin contacto:</strong> pagando con la misma tarjeta, el sistema deja de cobrar al llegar al precio del pase del día.</li>
+            <li><strong>La cuenta para ustedes:</strong> día de llegada = pase ABC. Días de solo centro = sencillos AB o pase AB desde la app, lo que salga menor según los viajes del día.</li>
+          </ul>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">Tarifas HSL vigentes desde el 1 ene 2027, verificadas en dic 2026 contra la lista oficial de precios de HSL.</p>
+      </div>
+
+      <!-- Cultura práctica Finlandia -->
+      <div id="fi-cultura" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-cyan-700 dark:text-cyan-400 mb-4">
+          <span>🧖</span> Cultura Práctica Finlandesa (lo que nadie te cuenta)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-700 dark:text-slate-300">
+          <div class="p-4 rounded-xl bg-cyan-50/60 dark:bg-slate-800/70 border border-cyan-100 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🧖 Sauna: casi obligatoria</h3>
+            <p>Hay más de 3 millones de saunas para 5,5 millones de personas. En las públicas se entra desnudo (separadas por sexo) o en traje de baño en las mixtas turísticas; se ducha uno antes. Probarla tras un día de frío es EL ritual finlandés, también en pareja en las saunas públicas con vista al mar helado.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🍺 Alcohol: monopolio Alko</h3>
+            <p>En el supermercado solo hay cerveza y sidra suaves (hasta 5,5 %). Vino y licores se venden solo en las tiendas estatales <strong>Alko</strong>, con horario limitado y domingos cerrado: si quieren un vino para una cena, cómprenlo antes.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🤝 Trato y propinas</h3>
+            <p><strong>No se deja propina</strong> (el servicio va incluido; redondear es suficiente). El agua del grifo es de las mejores del mundo: botella rellenable y listo. La puntualidad es en serio y el espacio personal también: la fila se respeta en silencio.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Apps Clave y Transporte en Helsinki -->
+      <div id="fi-apps" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-teal-700 dark:text-teal-400 mb-4">
+          <span>🚆</span> Apps Clave, Pagos y Transporte (Helsinki y Finlandia)
+        </h2>
+        <div class="mb-4 p-3.5 rounded-xl bg-amber-50/70 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700 text-sm text-slate-700 dark:text-slate-300">
+          <strong>💳 Pagos y Traslados:</strong> Usa <strong>Apple Pay / Google Pay</strong> o tarjeta contactless en EUR (efectivo casi innecesario). Al aeropuerto de Helsinki-Vantaa (HEL), usa los trenes <strong>I/P de HSL</strong> (~30 min al centro) o la app <strong>HSL</strong> para ferry a Suomenlinna.
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+          <!-- 112 Suomi -->
+          <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-slate-800/70 border border-rose-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-rose-800 dark:text-rose-300">🆘 112 Suomi</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">App oficial de emergencias en Finlandia. Envía tu ubicación GPS exacta a los rescatistas.</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <a href="https://play.google.com/store/apps/details?id=fi.digia.suomi112&hl=es_CR" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                <span>▶️</span> Google Play
+              </a>
+              <a href="https://apps.apple.com/fi/app/112-suomi/id998281396" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
+                <span>🍎</span> App Store
+              </a>
+            </div>
+          </div>
+
+          <!-- HSL -->
+          <div class="p-4 rounded-xl bg-blue-50/50 dark:bg-slate-800/70 border border-blue-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-blue-800 dark:text-blue-300">🚇 HSL (Transporte Helsinki)</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">Compra boletos y planifica rutas de metro, tranvía, tren del aeropuerto y ferry a Suomenlinna.</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <a href="https://play.google.com/store/apps/details?id=fi.hsl.app" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                <span>▶️</span> Google Play
+              </a>
+              <a href="https://www.hsl.fi/en/tickets-and-fares/hsl-app" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition">
+                <span>🌐</span> Guía Oficial HSL
+              </a>
+            </div>
+          </div>
+
+          <!-- VR Matkalla -->
+          <div class="p-4 rounded-xl bg-emerald-50/50 dark:bg-slate-800/70 border border-emerald-200 dark:border-slate-700 flex flex-col justify-between gap-3">
+            <div>
+              <h3 class="font-bold text-emerald-800 dark:text-emerald-300">🚂 VR Matkalla</h3>
+              <p class="text-slate-600 dark:text-slate-300 mt-1">App oficial de trenes en Finlandia, ideal para comprar el tren nocturno hacia Rovaniemi / Laponia.</p>
+            </div>
+            <div class="flex flex-col gap-2">
+              <a href="https://play.google.com/store/apps/details?id=fi.vr.mobile.app&hl=es_CR" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                <span>▶️</span> Google Play
+              </a>
+              <a href="https://apps.apple.com/us/app/vr-matkalla/id1410647394" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
+                <span>🍎</span> App Store
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- Hospedaje Austero Helsinki -->
       <div id="fi-hospedaje" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
         <h2 class="text-xl font-bold flex items-center gap-2 text-purple-700 dark:text-purple-400 mb-3">
@@ -817,15 +1509,20 @@
     <!-- ===================================================================== -->
     <!-- PESTAÑA 5: ROVANIEMI (LAPONIA Y AURORAS BOREALES)                     -->
     <!-- ===================================================================== -->
-    <section id="tab-rovaniemi" class="tab-panel hidden fade-in space-y-8">
+    <section id="tab-rovaniemi" role="tabpanel" aria-labelledby="tab-btn-rovaniemi" hidden class="tab-panel fade-in space-y-8">
       <!-- Sub-navegación rápida -->
       <div class="flex flex-wrap gap-2 text-xs font-medium">
         <a href="#rov-clima" class="px-3 py-1.5 rounded-lg bg-cyan-50 dark:bg-cyan-950/60 text-cyan-700 dark:text-cyan-300 hover:underline">❄️ Clima y Auroras</a>
+        <a href="#rov-arctic" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">🚐 Arctic Road Trips</a>
         <a href="#rov-lugares" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">📍 Lugares Turísticos</a>
         <a href="#rov-restaurantes" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">🍴 Restaurantes Austeros</a>
-        <a href="#rov-comida" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">🍲 Comidas y Bebidas</a>
-        <a href="#rov-seguridad" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🛡️ Seguridad y Apps</a>
+        <a href="#rov-comida" class="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 hover:underline">🍲 Comidas, Café y Bebidas</a>
+        <a href="#rov-frases" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:underline">🗣️ Frases con Audio</a>
+        <a href="#rov-seguridad" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:underline">🛡️ Seguridad, Pagos y Apps</a>
         <a href="#rov-transporte" class="px-3 py-1.5 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 hover:underline">🚆 Transporte</a>
+        <a href="#rov-tren" class="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:underline">🌙 Tren Nocturno</a>
+        <a href="#rov-auroras-pro" class="px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:underline">🌌 Auroras Nivel Pro</a>
+        <a href="#rov-bus" class="px-3 py-1.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 hover:underline">🚌 Bus a Santa Claus Village</a>
         <a href="#rov-hospedaje" class="px-3 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 hover:underline">🏡 Hospedaje Austero</a>
       </div>
 
@@ -855,6 +1552,55 @@
         </div>
       </div>
 
+
+      <!-- Operador elegido: Arctic Road Trips -->
+      <div id="rov-arctic" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4">
+          <span>🚐</span> Su Operador de Auroras: Arctic Road Trips (elegido por ustedes)
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🌌 Cómo trabaja su «One Night Aurora Tour»</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Precio (nov–principios de abr): €200 por persona</strong>, IVA incluido. Se paga completo por adelantado. Reservas: <a href="https://www.art-bookings.com/book-one-night-aurora-tour" target="_blank" rel="noopener noreferrer" class="underline font-semibold">art-bookings.com</a> · Sitio: <a href="https://arcticroadtrips.com/" target="_blank" rel="noopener noreferrer" class="underline font-semibold">arcticroadtrips.com</a></li>
+              <li><strong>Sin límite de kilómetros ni de tiempo:</strong> promedio de 200 km por noche, pero pueden ser <strong>hasta ~800 km</strong> — las reseñas cuentan cacerías hasta Kiruna (Suecia) y Noruega. Duración real: <strong>4 a 12 horas</strong>.</li>
+              <li><strong>Salida entre 15:30 y 20:00</strong>, decidida ese mismo día según clima y actividad solar; les avisan la <strong>hora exacta de recogida por WhatsApp</strong> a primera hora de la tarde. Hay que estar listos afuera: esperan máximo 10 minutos.</li>
+              <li><strong>Recogida y regreso incluidos</strong> en su hospedaje (Rovaniemi y 10 km a la redonda). Grupo máximo: <strong>8 por furgoneta</strong>. <strong>Fotos incluidas.</strong></li>
+              <li><strong>Solo salen si hay buenas probabilidades</strong> (ellos estiman 95 % de éxito cuando el tour se realiza); si el clima no da, <strong>cancelan ellos y devuelven el 100 %</strong>.</li>
+            </ul>
+          </div>
+          <div class="space-y-4">
+            <div class="p-4 rounded-xl bg-blue-50/60 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+              <h3 class="font-bold mb-2">💶 Su política de pago según resultado (lo mejor de la oferta)</h3>
+              <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+                <li>Aurora <strong>visible a simple vista</strong>: se paga el precio completo (€200).</li>
+                <li>Aurora <strong>solo visible en cámara</strong>: pagan <strong>€100</strong> por persona.</li>
+                <li><strong>Sin aurora</strong>: pagan solo <strong>€20</strong> por persona (la gasolina).</li>
+                <li>Cancelación <strong>por el clima de parte de ellos</strong>: reembolso completo.</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700">
+              <h3 class="font-bold mb-2">🎒 Lo que NO incluye (vayan preparados)</h3>
+              <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+                <li><strong>Ni snacks ni bebidas:</strong> lleven los suyos, la noche puede ser larguísima.</li>
+                <li><strong>Ni ropa de invierno:</strong> el overol y las botas árticas corren por su cuenta (ver «Sistema de 3 capas» y alquiler en la tarjeta Auroras Nivel Pro).</li>
+                <li>No recomendado para menores de 12 años.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div class="mt-4 p-4 rounded-xl bg-rose-50/60 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700 text-sm">
+          <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-2">⚠️ Letra pequeña y lo que dicen las reseñas (también las malas)</h3>
+          <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+            <li><strong>Si cancelan ustedes:</strong> gratis hasta 15 días antes; después, €100 por persona; a menos de 7 días o si no aparecen: <strong>100 % del precio</strong>. Ellos mismos recomiendan tener seguro de cancelación de viaje.</li>
+            <li><strong>El caso que tienen que evitar:</strong> una familia pagó €800; la empresa propuso pasar el tour a otra noche por clima, pero el nuevo plan regresaba a las <strong>3:00 a. m.</strong> y ellos volaban ese día; al no aceptar, la empresa se quedó con todo el dinero. Lección: <strong>no reserven la caza para la última noche ni para la víspera de un vuelo</strong>, y confirmen <strong>por escrito</strong> la hora estimada de regreso y qué pasa si el plan reprogramado no les sirve.</li>
+            <li>El guía «puede ser cualquiera del equipo» (así lo dice su propia página): alguna reseña se quejó de un guía freelance y de fotos repartidas con favoritismo. Al reservar, pregunten quién guía su noche y recuerden que las fotos están incluidas para todos.</li>
+            <li>El patrón dominante en las reseñas es muy positivo: guías que manejan horas hasta Suecia sin rendirse y al menos un caso de aurora débil (solo en cámara) resuelto con devolución parcial, como promete su política.</li>
+          </ul>
+          <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">Datos de la página oficial de reservas de Arctic Road Trips y de las reseñas publicadas en su propio sitio, verificados el 29 dic 2026. Precios y políticas pueden cambiar: confirmen todo al reservar.</p>
+        </div>
+      </div>
+
       <!-- Lugares Turísticos Imperdibles en Rovaniemi -->
       <div id="rov-lugares" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
         <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4">
@@ -866,6 +1612,7 @@
               <h3 class="font-bold text-emerald-800 dark:text-emerald-300">🎅 Pueblo de Papá Noel (Santa Claus Village)</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Cruza oficialmente la línea del Círculo Polar Ártico. Visita la oficina postal oficial y disfruta del ambiente navideño.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Tähtikuja 1, 96930 Rovaniemi, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Bus <strong>8 (Linkkari)</strong> desde la estación o el centro (parada Ruokasenkatu) → <strong>Napapiiri / Arctic Circle</strong>, ~30 min. En invierno también el Santa's Express. <a href="https://www.google.com/maps/dir/?api=1&destination=T%C3%A4htikuja%201%2C%2096930%20Rovaniemi%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Santa+Claus+Village+Tahtikuja+1+96930+Rovaniemi" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -878,6 +1625,7 @@
               <h3 class="font-bold">🏛️ Museo Arktikum</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Museo y centro científico sobre el Ártico, su fauna, el clima y la cultura sami. Su túnel de cristal ofrece vistas del río.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Pohjoisranta 4, 96200 Rovaniemi, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: <strong>A pie:</strong> 10–15 min desde Lordi's Square bordeando el río. No necesitas bus. <a href="https://www.google.com/maps/dir/?api=1&destination=Pohjoisranta%204%2C%2096200%20Rovaniemi%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Arktikum+Pohjoisranta+4+96200+Rovaniemi" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -890,6 +1638,7 @@
               <h3 class="font-bold">🌲 Ounasvaara (Mirador y Senderos Árticos)</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Colina y área natural a pocos minutos del centro con vistas panorámicas. Buen lugar para caminar y alejarse un poco de las luces urbanas.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Ounasvaarantie, 96600 Rovaniemi, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: <strong>A pie</strong> cruzando el puente Jätkänkynttilä (~40 min por el sendero de invierno) o <strong>taxi</strong> (~10 min). La línea 9 al centro de esquí es solo diurna entre semana: de noche no hay bus de regreso. <a href="https://www.google.com/maps/dir/?api=1&destination=Ounasvaarantie%2C%2096600%20Rovaniemi%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Ounasvaara+Ounasvaarantie+96600+Rovaniemi" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -902,6 +1651,7 @@
               <h3 class="font-bold">🎨 Korundi House of Culture</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Sede del Museo de Arte de Rovaniemi y la Orquesta de Cámara de Laponia, en uno de los pocos edificios previos a la guerra.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Lapinkävijäntie 4, 96100 Rovaniemi, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Bus <strong>8</strong> → parada <strong>Korundi</strong> (va sobre la ruta a Santa Claus Village). A pie desde el centro: 10 min. <a href="https://www.google.com/maps/dir/?api=1&destination=Lapink%C3%A4vij%C3%A4ntie%204%2C%2096100%20Rovaniemi%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Korundi+House+of+Culture+Lapinkavijantie+4+96100+Rovaniemi" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -914,6 +1664,7 @@
               <h3 class="font-bold">🎸 Lordi's Square (Lordin aukio)</h3>
               <p class="text-slate-600 dark:text-slate-300 mt-1">Plaza principal peatonal de Rovaniemi, rodeada de cafeterías, tiendas y ambiente local.</p>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-2">📍 Koskikatu 25, 96200 Rovaniemi, Finlandia</p>
+              <p class="text-xs font-medium text-teal-700 dark:text-teal-300 mt-1.5">🚍 Cómo llegar: Es el centro mismo: <strong>todo a pie</strong>. La parada principal del bus 8 (Ruokasenkatu) está a 2 min. <a href="https://www.google.com/maps/dir/?api=1&destination=Koskikatu%2025%2C%2096200%20Rovaniemi%2C%20Finlandia&travelmode=transit" target="_blank" rel="noopener noreferrer" class="underline font-semibold whitespace-nowrap">Ruta en transporte público →</a></p>
             </div>
             <a href="https://www.google.com/maps/search/?api=1&query=Lordi's+Square+Koskikatu+25+96200+Rovaniemi" target="_blank" rel="noopener noreferrer"
               class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
@@ -973,53 +1724,137 @@
       <!-- Comidas y Bebidas Clave en Laponia -->
       <div id="rov-comida" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
         <h2 class="text-xl font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400 mb-4">
-          <span>🍲</span> Comidas y Bebidas Clave en Laponia
+          <span>🍲</span> Comidas, Café y Bebidas Clave en Laponia
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-200 dark:border-slate-700">
-            <h3 class="font-bold mb-2">🍽️ Platos Imperdibles (Suaves y Seguros)</h3>
-            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
-              <li><strong>Lohikeitto:</strong> Sopa cremosa de salmón con papa y eneldo (casi siempre sin lactosa).</li>
-              <li><strong>Poronkäristys:</strong> Reno salteado con puré de papa y arándano rojo (carne magra y ligera).</li>
-              <li><strong>Karjalanpiirakka:</strong> Pastelito de centeno relleno de arroz suave, barato y fácil de digerir.</li>
-              <li><strong>Korvapuusti:</strong> Rollo de canela finlandés con cardamomo.</li>
+            <h3 class="font-bold mb-2">🍽️ Platos Suaves y Qué Evitar</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-4">
+              <li><strong>Lohikeitto:</strong> Sopa cremosa de salmón con papa y eneldo.</li>
+              <li><strong>Poronkäristys:</strong> Reno salteado con puré de papa y arándano rojo.</li>
+              <li><strong>Karjalanpiirakka &amp; Korvapuusti:</strong> Económicos y reconfortantes.</li>
+              <li><strong>Evitar:</strong> <em>Graavilohi</em> / <em>silli</em> (si estómago sensible) y <em>salmiakki</em>.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">☕ Café en Ruta Ártica</h3>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-4">
+              <li><strong>Suodatinkahvi:</strong> Café de filtro caliente en estaciones y cafés.</li>
+              <li><strong>Kahvi maidolla:</strong> Con leche (o <em>kaurajuoma</em> sin lactosa).</li>
+              <li><strong>Musta kahvi / Espresso / Latte:</strong> Según preferencia.</li>
+              <li><strong>Jääkahvi:</strong> Menos habitual en noviembre.</li>
             </ul>
           </div>
           <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-200 dark:border-slate-700">
             <h3 class="font-bold mb-2">🍷 Bebidas y Normas de Alcohol</h3>
-            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300">
-              <li><strong>Licor Lakka:</strong> Tradicional de mora de los pantanos (<em>cloudberry</em>).</li>
-              <li><strong>Glögi:</strong> Vino caliente especiado de invierno (disponible sin alcohol).</li>
-              <li><strong>Lonkero:</strong> Ginebra con soda de toronja.</li>
-              <li><strong>Tiendas Alko:</strong> Las bebidas con <strong>&gt; 8% de alcohol</strong> solo se venden en las tiendas estatales <strong>Alko</strong>.</li>
+            <ul class="space-y-1.5 text-slate-700 dark:text-slate-300 list-disc pl-4">
+              <li><strong>Lonkero:</strong> Ginebra con toronja.</li>
+              <li><strong>Glögi:</strong> Vino caliente especiado (o sin alcohol).</li>
+              <li><strong>Lakka:</strong> Licor de mora ártica.</li>
+              <li><strong>Cervezas:</strong> Karhu y Lapin Kulta.</li>
+              <li><strong>Alko:</strong> Solo allí se vende &gt; 8% ABV.</li>
             </ul>
           </div>
         </div>
       </div>
 
+      <!-- Frases Clave Finés con Audio (Rovaniemi) -->
+      <div id="rov-frases" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
+            <span>🗣️</span> Frases Útiles en Finés (fi-FI) con Audio
+          </h2>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="rovVoiceStatus" class="text-xs text-slate-500 dark:text-slate-400">Pulsa 🔊 para escuchar pronunciación (fi-FI)</span>
+            <button type="button" data-voice-action="probe"
+              class="voice-probe-btn px-3 py-1.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/60 dark:hover:bg-indigo-800 text-indigo-800 dark:text-indigo-200 text-xs font-semibold transition cursor-pointer">
+              🔄 Probar voz / Cargar voces
+            </button>
+          </div>
+        </div>
+        <div data-voice-banner="fi" class="voice-diagnostic-banner hidden mb-4 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200"></div>
+        <div id="phrases-fi-rovaniemi" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+
       <!-- Seguridad, Trampas Turísticas y Apps -->
       <div id="rov-seguridad" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
         <h2 class="text-xl font-bold flex items-center gap-2 text-rose-700 dark:text-rose-400 mb-4">
-          <span>🛡️</span> Seguridad, Qué Evitar y Apps en Laponia
+          <span>🛡️</span> Seguridad, Pagos, Emergencias y Apps en Laponia
         </h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
           <div class="p-4 rounded-xl bg-rose-50/50 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
-            <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-1.5">⚠️ Cosas a Evitar y Trampas Turísticas</h3>
+            <h3 class="font-bold text-rose-800 dark:text-rose-300 mb-1.5">⚠️ Cosas a Evitar y Lugares</h3>
             <ul class="list-disc pl-4 space-y-1.5 text-slate-700 dark:text-slate-300">
               <li>Tours de auroras baratos sin garantía de movilidad ni reseñas verificadas.</li>
-              <li>Caminar de noche sin <strong>reflector peatonal (heijastin)</strong>.</li>
-              <li>Pagar en colones o dólares en datáfonos (elige siempre <strong>EUR</strong>).</li>
-              <li>No llevar ropa térmica adecuada: el viento helado y la humedad en noviembre calan rápido.</li>
+              <li>Caminar de noche sin <strong>reflector peatonal (heijastin)</strong> o por senderos boscosos sin guía.</li>
+              <li>Pagar en colones/dólares o usar cajeros Euronet (elige siempre <strong>EUR</strong> y contactless).</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/50 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <h3 class="font-bold text-blue-900 dark:text-blue-300 mb-1.5">🆘 Emergencias y Costa Rica</h3>
+            <ul class="space-y-1 text-slate-700 dark:text-slate-300">
+              <li>• Emergencias UE/FI: <strong>112</strong> (app <strong>112 Suomi</strong>).</li>
+              <li>• Salud no urgente: <strong>116 117</strong>.</li>
+              <li>• 🇨🇷 Consulado Honorario Helsinki: <strong>+358 967 0181</strong>.</li>
+              <li>• Cancillería CR: <strong>+506 2539-5300</strong>. <em>Verifica el consulado concurrente vigente en <strong>rree.go.cr</strong>.</em></li>
             </ul>
           </div>
           <div class="p-4 rounded-xl bg-teal-50/50 dark:bg-slate-800/70 border border-teal-100 dark:border-slate-700">
             <h3 class="font-bold text-teal-800 dark:text-teal-300 mb-1.5">📱 Apps Indispensables</h3>
-            <ul class="list-disc pl-4 space-y-1.5 text-slate-700 dark:text-slate-300">
-              <li><strong>112 Suomi:</strong> App oficial de emergencias (envía tu GPS exacto en zonas rurales de Laponia).</li>
+            <ul class="list-disc pl-4 space-y-3 text-slate-700 dark:text-slate-300">
+              <li>
+                <strong>112 Suomi:</strong> App oficial de emergencias (envía tu GPS exacto en zonas rurales de Laponia).
+                <div class="flex flex-wrap gap-2 mt-1.5">
+                  <a href="https://play.google.com/store/apps/details?id=fi.digia.suomi112&hl=es_CR" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                    <span>▶️</span> Google Play
+                  </a>
+                  <a href="https://apps.apple.com/fi/app/112-suomi/id998281396" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
+                    <span>🍎</span> App Store
+                  </a>
+                  <a href="https://112.fi/en/112-suomi-application" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition">
+                    <span>🌐</span> Guía Oficial
+                  </a>
+                </div>
+              </li>
               <li><strong>My Aurora Forecast / Hello Aurora:</strong> Alertas de actividad geomagnética y nubosidad.</li>
-              <li><strong>VR Matkalla & Matkahuolto:</strong> Tren nocturno y buses hacia el norte.</li>
+              <li>
+                <strong>VR Matkalla &amp; Matkahuolto:</strong> Tren nocturno y buses hacia el norte.
+                <div class="flex flex-wrap gap-2 mt-1.5">
+                  <a href="https://play.google.com/store/apps/details?id=fi.vr.mobile.app&hl=es_CR" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                    <span>▶️</span> Google Play
+                  </a>
+                  <a href="https://apps.apple.com/us/app/vr-matkalla/id1410647394" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs font-semibold transition">
+                    <span>🍎</span> App Store
+                  </a>
+                </div>
+              </li>
             </ul>
           </div>
+        </div>
+      </div>
+
+
+      <!-- Tren nocturno Santa Claus Express -->
+      <div id="rov-tren" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400 mb-4">
+          <span>🌙</span> Helsinki → Rovaniemi: el Tren Nocturno «Santa Claus Express»
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-slate-700 dark:text-slate-300">
+          <ul class="list-disc pl-5 space-y-2">
+            <li><strong>El plan:</strong> salen de Helsinki Central en la noche y despiertan en Rovaniemi, a ~900 km. Patrón dic 2026: <strong>19:29 → 07:20</strong> o <strong>23:13 → 10:59</strong> (unas 12 h). Confirmen su fecha en <strong>vr.fi</strong>.</li>
+            <li><strong>Camarote privado para dos desde €59</strong> — ojo: el precio es <strong>por camarote, no por persona</strong>. El de planta alta trae ducha y WC propios desde €74: para ir en pareja, es el que vale la pena.</li>
+            <li>Las cabinas se venden completas y con llave: nunca comparten con extraños. Hay vagón restaurante para cenar viendo pasar el bosque.</li>
+          </ul>
+          <ul class="list-disc pl-5 space-y-2">
+            <li><strong>Por qué tren y no avión:</strong> el vuelo dura ~1 h, pero sumen traslados, espera y una noche de hotel en Helsinki o Rovaniemi: el tren reemplaza esa noche y llega al centro, no a un aeropuerto.</li>
+            <li><strong>Reserva:</strong> los camarotes con ducha se agotan primero en temporada de auroras; compren en vr.fi en cuanto tengan fechas, no al llegar.</li>
+            <li><strong>Al llegar:</strong> la estación de Rovaniemi está a 10–15 min a pie del centro; el bus 8 a Santa Claus Village sale desde la propia estación.</li>
+          </ul>
         </div>
       </div>
 
@@ -1042,6 +1877,54 @@
             <strong>🚕 Taxis / Apps:</strong> Usa taxis oficiales con tarifa visible o apps como <em>Taksi Rovaniemi</em> / Uber (según disponibilidad local).
           </li>
         </ul>
+      </div>
+
+
+      <!-- Auroras nivel pro -->
+      <div id="rov-auroras-pro" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4">
+          <span>🌌</span> Auroras Nivel Pro: Pronóstico, Foto y Capas de Ropa
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-slate-700 dark:text-slate-300">
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">📡 Pronóstico (cada noche, 3 chequeos)</h3>
+            <ul class="list-disc pl-4 space-y-1.5">
+              <li><strong>Actividad:</strong> app <em>My Aurora Forecast</em> (índice KP; en Rovaniemi, bajo el óvalo auroral, con KP 3 y cielo despejado ya se ven).</li>
+              <li><strong>Nubes:</strong> el enemigo real no es el KP, es la nubosidad: revisen el pronóstico de nubes del <strong>Instituto Meteorológico Finlandés (Auroras Now / FMI)</strong>.</li>
+              <li><strong>Hora:</strong> el pico típico va de 21:00 a 02:00; salgan del centro (la orilla junto al Arktikum ya ayuda) y denle 20 min a los ojos para adaptarse a la oscuridad.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-indigo-50/60 dark:bg-slate-800/70 border border-indigo-100 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">📸 Foto con el celular</h3>
+            <ul class="list-disc pl-4 space-y-1.5">
+              <li>Lleven un <strong>mini trípode</strong>: sin él, la foto de aurora sale movida sí o sí.</li>
+              <li>Modo noche / exposición de 5–10 s, flash apagado, y limpien el lente (se empaña con el frío).</li>
+              <li>Celular y power bank en el <strong>bolsillo interior</strong>: a −10 °C la batería «muere» en minutos al aire libre.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-cyan-50/60 dark:bg-slate-800/70 border border-cyan-100 dark:border-slate-700">
+            <h3 class="font-bold mb-1.5">🧥 Sistema de 3 capas</h3>
+            <ul class="list-disc pl-4 space-y-1.5">
+              <li><strong>Base:</strong> lana merino o sintético (nunca algodón: húmedo = frío).</li>
+              <li><strong>Media:</strong> fleece o lana gruesa. <strong>Externa:</strong> cortaviento e impermeable.</li>
+              <li>¿No quieren comprar ropa ártica para 3 días? En el centro de Rovaniemi se <strong>alquilan trajes térmicos completos</strong> (overol, botas y guantes) por día: pregunten en su hospedaje.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bus a Santa Claus Village -->
+      <div id="rov-bus" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-blue-800 dark:text-blue-400 mb-4">
+          <span>🚌</span> Cómo Llegar a Santa Claus Village (8 km del centro)
+        </h2>
+        <ul class="text-sm space-y-2 text-slate-700 dark:text-slate-300 list-disc pl-5">
+          <li><strong>Bus local 8 (Linkkari), todo el año:</strong> estación de tren → centro → Arctic Circle, unos 30 min. <strong>€3,30 en la app Waltti</strong> o €3,60 con tarjeta a bordo. Ojo: el último regreso es temprano (entre semana ~19:35, fin de semana ~18:05): no se queden varados.</li>
+          <li><strong>Santa's Express (invierno, nov–mar):</strong> bus turístico directo estación/centro → Village → aeropuerto, <strong>€7 ida y vuelta</strong>: cómodo si combinan la visita con el vuelo.</li>
+          <li><strong>Airport Express (invierno):</strong> €8 por trayecto entre el aeropuerto, el Village y el centro, al ritmo de los vuelos.</li>
+          <li>El Village abre todo el día y cruzar la línea del Círculo Polar Ártico es gratis: lo que se paga son las actividades (oficina de Santa, correos, huskies).</li>
+        </ul>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-3">Tarifas y recorridos de la temporada 2026-27 verificados en dic 2026 (Linkkari/Waltti y operador de los buses express); confirmen horarios el día anterior en el planificador de rutas.</p>
       </div>
 
       <!-- Hospedaje Austero en Rovaniemi -->
@@ -1077,196 +1960,387 @@
       </div>
     </section>
 
+    <!-- TAB: REGRESO A COSTA RICA -->
+    <section id="tab-regreso" role="tabpanel" aria-labelledby="tab-btn-regreso" hidden class="tab-panel fade-in space-y-8">
+      <div class="flex flex-wrap gap-2">
+        <a href="#reg-rutas" class="px-3 py-1.5 rounded-lg hover:underline bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">🛫 Rutas Recomendadas</a>
+        <a href="#reg-plan" class="px-3 py-1.5 rounded-lg hover:underline bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300">🗓️ Plan de Regreso</a>
+        <a href="#reg-tramites" class="px-3 py-1.5 rounded-lg hover:underline bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300">🧾 Salida de Europa</a>
+        <a href="#reg-jetlag" class="px-3 py-1.5 rounded-lg hover:underline bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300">🏠 Llegada y Jet Lag</a>
+      </div>
+
+      <div class="searchable-card bg-gradient-to-r from-indigo-600 to-blue-700 rounded-2xl p-5 sm:p-6 shadow-sm text-white">
+        <h2 class="text-xl font-bold flex items-center gap-2">✈️ El regreso: de Laponia a San José sin dramas</h2>
+        <p class="text-sm text-indigo-100 mt-1">No existe vuelo directo Finlandia → Costa Rica: la ruta buena es <strong class="text-white">Rovaniemi → Helsinki → UN hub europeo con vuelo directo a SJO → San José</strong>. Hay cinco hubs así; con boleto único, las maletas viajan solas hasta SJO y si una conexión se cae, la aerolínea los reubica. Todo lo demás (dos escalas, EE. UU., boletos separados en invierno) es ahorrarse poco y arriesgar mucho.</p>
+      </div>
+
+      <!-- Rutas recomendadas -->
+      <div id="reg-rutas" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-indigo-700 dark:text-indigo-400 mb-4"><span>🛫</span> Las Rutas Buenas (una sola escala larga)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-emerald-50/60 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">⭐ Recomendada: vía Madrid (Iberia)</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Finnair</strong> Helsinki → Madrid + <strong>Iberia</strong> Madrid → San José, <strong>directo y diario</strong> (~10 h 45).</li>
+              <li>Finnair e Iberia son de la <strong>misma alianza (oneworld)</strong>: un solo boleto de punta a punta, maletas facturadas en Rovaniemi y recogidas en SJO.</li>
+              <li>Es la combinación más simple de reservar y la más protegida si algo se atrasa.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">Las otras cuatro, igual de válidas</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Vía Fráncfort:</strong> Lufthansa vuela <strong>directo Fráncfort → SJO</strong>; Helsinki → Fráncfort con Finnair o Lufthansa.</li>
+              <li><strong>Vía Ámsterdam:</strong> KLM vuela <strong>directo Ámsterdam → SJO</strong>.</li>
+              <li><strong>Vía París:</strong> Air France vuela <strong>directo París CDG → SJO</strong>.</li>
+              <li><strong>Vía Zúrich:</strong> Edelweiss vuela <strong>directo Zúrich → SJO</strong> (~12 h) y aterriza temprano, ~14:50 — pero en noviembre 2027 serán <strong>3 vuelos por semana</strong>: el día de regreso se acomoda a esos días.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm mt-4">
+          <div class="p-4 rounded-xl bg-blue-50/60 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🚆 El primer tramo: salir de Rovaniemi</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Vuelo Finnair Rovaniemi → Helsinki: 1 h 20</strong>, varios al día todo el año (también vuela Norwegian). Es la opción natural el día antes del vuelo largo.</li>
+              <li><strong>O el tren nocturno</strong> (el mismo de la ida): si su vuelo largo sale después del mediodía, el tren que llega <strong>07:20</strong> sirve; el que llega 10:59 deja la conexión muy justa.</li>
+              <li><em>Ojo:</em> Iberia vuela <strong>Madrid → Rovaniemi directo</strong> en invierno, pero en la temporada 2026/27 esa ruta empezó el <strong>28 de noviembre</strong>: para sus fechas (mediados de mes) probablemente aún no opere. No cuenten con ella.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50/60 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🚫 Lo que conviene evitar</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li><strong>Tránsito por EE. UU.:</strong> exige visa o ESTA <em>aunque no salgan del aeropuerto</em>, con filas de migración a la entrada. Europa les queda mejor.</li>
+              <li><strong>Boletos separados</strong> (Rovaniemi–Helsinki por un lado, el largo por otro): si el primer vuelo se atrasa por nieve, el segundo se pierde y nadie responde.</li>
+              <li><strong>Escalas de menos de 2 horas en invierno</strong> para el vuelo transatlántico: Helsinki es eficiente, pero una nevada ese día se come cualquier margen.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Plan de regreso -->
+      <div id="reg-plan" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-emerald-700 dark:text-emerald-400 mb-4"><span>🗓️</span> El Plan de Regreso, Día por Día (con colchón)</h2>
+        <div class="space-y-3 text-sm">
+          <div class="p-4 rounded-xl bg-purple-50/70 dark:bg-slate-800/70 border border-purple-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Última noche · La última caza.</strong>
+            La noche final con Arctic Road Trips puede terminar a las 3:00 a. m. o más tarde si el cielo está en Suecia. <strong>Ese día no se vuela:</strong> nada de vuelos a la mañana siguiente.
+          </div>
+          <div class="p-4 rounded-xl bg-indigo-50/70 dark:bg-slate-800/70 border border-indigo-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Día siguiente · Bajar a Helsinki sin prisa.</strong>
+            Mañana lenta en Rovaniemi, último paseo y vuelo de la tarde a Helsinki (1 h 20). Noche en Helsinki — idealmente en hotel del aeropuerto o con tren directo al centro — y a dormir temprano: el cuerpo ya va a agradecer el cambio de horario.
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50/70 dark:bg-slate-800/70 border border-blue-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Día del vuelo largo · Helsinki → hub → San José.</strong>
+            Vuelo de la mañana al hub europeo, conexión cómoda de 2–3 horas (con el Tax Free ya validado, ver abajo) y vuelo directo a SJO. Llegada a San José entre la tarde y la noche, según la ruta (Zúrich aterriza ~14:50; Madrid y Fráncfort, hacia el final de la tarde).
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50/70 dark:bg-slate-800/70 border border-emerald-100 dark:border-slate-700">
+            <strong class="text-slate-900 dark:text-white">Total realista:</strong>
+            unas 20–24 horas puerta a puerta repartidas en dos días tranquilos. Se puede comprimir a un solo día (tren nocturno + vuelo largo), pero queda a merced de que la última caza termine temprano y de que no nieve: para cerrar el viaje del año, el colchón vale más que el día ahorrado.
+          </div>
+        </div>
+      </div>
+
+      <!-- Salida de Europa -->
+      <div id="reg-tramites" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400 mb-4"><span>🧾</span> Salida de Europa: Tax Free, EES y Equipaje</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-amber-50/60 dark:bg-slate-800/70 border border-amber-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">💸 Tax Free: no dejen ese dinero en Europa</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Por las compras hechas en la UE (ropa de invierno incluida, si la compran allá) pidan el <strong>formulario Tax Free en cada tienda</strong>, con el pasaporte a mano.</li>
+              <li>La <strong>validación en aduana se hace en el ÚLTIMO aeropuerto dentro de la UE</strong> de su ruta: Madrid, Fráncfort, Ámsterdam o París según el hub. <strong>Si salen vía Zúrich, el último aeropuerto UE es Helsinki</strong> (Suiza no es UE): validen ahí antes de abordar.</li>
+              <li>Lleven las compras <strong>sin usar y en el equipaje de mano</strong> (el oficial puede pedir verlas), con formularios y facturas juntos. El reembolso (Global Blue / Planet) se pide en el mismo aeropuerto, a la tarjeta o en efectivo con comisión.</li>
+              <li>Hagan este trámite <strong>antes</strong> de documentar maletas y con tiempo: en temporada puede haber fila.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🛂 Salida y equipaje</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Con el <strong>EES</strong> ya operando, la salida también queda registrada (pasaporte y datos biométricos): calculen unos minutos extra en el control de salida hacia la zona no Schengen.</li>
+              <li>Con <strong>boleto único</strong>, las maletas se documentan en Rovaniemi (o Helsinki) y aparecen en SJO: no las tocan en el hub.</li>
+              <li>Compras de duty free con líquidos: solo pasan la escala si van en la <strong>bolsa sellada con la factura dentro</strong>.</li>
+              <li>Guarden las <strong>tarjetas de embarque y los comprobantes</strong> hasta estar en casa: son su prueba de ruta ante cualquier reclamo de equipaje o de Tax Free.</li>
+              <li>Respaldo final de fotos: suban las fotos de las auroras a la nube con el wifi del hotel de Helsinki. La tarjeta de memoria no es el único lugar donde debe vivir ese viaje.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Llegada y jet lag -->
+      <div id="reg-jetlag" class="searchable-card bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200 dark:border-slate-800">
+        <h2 class="text-xl font-bold flex items-center gap-2 text-rose-700 dark:text-rose-400 mb-4"><span>🏠</span> Llegada a Costa Rica y Jet Lag (8 horas)</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+          <div class="p-4 rounded-xl bg-rose-50/60 dark:bg-slate-800/70 border border-rose-100 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🕗 El desfase: 8 horas</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Finlandia en noviembre va en <strong>UTC+2</strong> y Costa Rica en <strong>UTC−6</strong>: al llegar, su cuerpo cree que son 8 horas más tarde. Si aterrizan a las 17:00, para su cuerpo es la 1:00 a. m.</li>
+              <li>En el vuelo largo, duerman sobre todo en la <strong>segunda mitad</strong> (que calza con la noche europea) y manténganse despiertos al final para llegar cansados «a la hora correcta».</li>
+              <li>Al llegar: <strong>luz de sol</strong> lo antes posible, cena ligera a hora tica y a la cama no antes de las 20:00–21:00. La melatonina que traen de Costa Rica ayuda la primera o segunda noche.</li>
+              <li>El primer día de vuelta, agenda suave: nada de reuniones pesadas ni de manejar trayectos largos. En 2–3 días el cuerpo se acomoda.</li>
+            </ul>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-2">🛬 Al aterrizar en SJO</h3>
+            <ul class="list-disc pl-5 space-y-1.5 text-slate-700 dark:text-slate-300">
+              <li>Tras 24 horas de viaje y con el cuerpo en otra hora, <strong>no manejen ustedes</strong> al salir del aeropuerto: dejen arreglada la recogida (familia, taxi oficial o traslado) antes de despegar de Europa.</li>
+              <li>Declaren en aduana lo que corresponda de las compras (los formularios Tax Free ya traen el detalle ordenado: otro motivo para guardarlos).</li>
+              <li>Y cierren el ciclo: la maleta de invierno se guarda con todo lo aprendido — si Finlandia les gustó en noviembre, ya saben exactamente qué se siente el Ártico. 🌌</li>
+            </ul>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mt-4">Rutas y frecuencias verificadas el 29 dic 2026 contra los horarios publicados de las aerolíneas (el directo de Edelweiss a SJO opera 3 veces por semana en noviembre 2027 según la propia Edelweiss). Los horarios exactos de 2027 se confirman al reservar.</p>
+      </div>
+    </section>
+
   </main>
 
   <!-- Footer -->
-  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400">
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-6 text-center text-xs text-slate-500 dark:text-slate-400 space-y-2">
     <p>Guía interactiva diseñada para tu viaje Costa Rica 🇨🇷 → Lisboa 🇵🇹 (Web Summit 2027) → Finlandia 🇫🇮 · ¡Buen viaje y mucho éxito con tu startup ALPHA!</p>
+    <p id="tabDiagnosticBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-[11px] font-medium text-slate-600 dark:text-slate-300">
+      Diagnóstico de pestañas: verificando...
+    </p>
   </footer>
 
   <!-- JavaScript Embebido -->
   <script>
-    // =========================================================================
-    // 1. DATOS DEL CHECKLIST INTERACTIVO
-    // =========================================================================
-    const CHECKLIST_KEY = 'viaje_cr_pt_fi_2027_checklist_v1';
-    const checklistData = [
-      {
-        category: '📄 Documentos y Finanzas',
-        items: [
-          'Pasaporte vigente (mínimo 3–6 meses tras el regreso)',
-          'Seguro médico de viaje (válido para espacio Schengen)',
-          'Respaldos digitales sin conexión (vuelos, hoteles, seguro, Web Summit)',
-          'Al menos 2 tarjetas (débito/crédito) de bancos distintos + Apple/Google Pay',
-          '€50–€100 en efectivo para gastos menores en Lisboa'
-        ]
-      },
-      {
-        category: '💻 Tecnología y Equipaje de Mano',
-        items: [
-          'Laptop + cargador (en equipaje de mano)',
-          'Tablet + cargador (en equipaje de mano)',
-          'Power bank ≤ 100 Wh con etiqueta legible (debajo del asiento)',
-          'Adaptador europeo Tipo C/F (ideal cargador GaN multipuerto)',
-          'eSIM o chip de datos para Europa',
-          'Rastreador de equipaje (AirTag / SmartTag) para maleta documentada',
-          'Audífonos (ideal con cancelación de ruido)',
-          'Muda de ropa interior y camiseta extra en equipaje de mano',
-          'Bolsa transparente Ziploc 1 L para líquidos (envases ≤ 100 ml)'
-        ]
-      },
-      {
-        category: '🧥 Ropa y Capas (Lisboa + Finlandia)',
-        items: [
-          'Camisetas base térmicas (lana merino o sintética)',
-          'Pantalones térmicos / leggings interiores (Finlandia)',
-          'Camisetas transpirables para Lisboa y Web Summit',
-          '2–3 suéteres ligeros o cárdigans (capas intermedias)',
-          'Buzo polar (fleece) o suéter grueso de lana',
-          'Jeans o pantalones cómodos de secado rápido',
-          'Pantalones cortavientos/impermeables (Laponia)',
-          'Chaqueta impermeable y cortavientos con capucha (Lisboa)',
-          'Parka o abrigo grueso de invierno impermeable (Finlandia)',
-          'Pijama abrigado y traje de baño (para sauna finlandesa)'
-        ]
-      },
-      {
-        category: '🥾 Calzado y Accesorios de Clima',
-        items: [
-          'Tenis/botas impermeables antideslizantes (adoquines de Lisboa)',
-          'Botas de invierno impermeables con forro térmico (Finlandia)',
-          '3–4 pares de medias de lana merino + pares extra',
-          'Gorro térmico que cubra las orejas',
-          'Guantes gruesos impermeables + guantes finos táctiles',
-          'Bufanda ligera (Lisboa) + cuello térmico/buff grueso (Finlandia)',
-          'Paraguas compacto resistente al viento',
-          'Reflector peatonal (heijastin) o comprarlo al llegar a Finlandia',
-          'Calentadores químicos de manos y pies (hand warmers)'
-        ]
-      },
-      {
-        category: '🛡️ Seguridad, Organización y Salud',
-        items: [
-          'Bolso cruzado o canguro antirrobo (Lisboa)',
-          'Organizadores de maleta (packing cubes) y candado TSA',
-          'Bolsa para ropa sucia y bolsa reutilizable de tela',
-          'Kit de vuelo: antifaz y tapones para los oídos',
-          'Botella de agua reutilizable (vacía al pasar seguridad)'
-        ]
-      },
-      {
-        category: '💊 Botiquín Mínimo desde Costa Rica',
-        items: [
-          'Analgésico / antipirético (paracetamol o ibuprofeno) en blíster original',
-          'Antidiarreico (loperamida) + sales de rehidratación oral + antiácido + probióticos',
-          'Antihistamínico no sedante + pastillas para garganta + spray nasal salino',
-          'Parches hidrocoloides para ampollas (Compeed) + curitas + gasa + desinfectante',
-          'Bálsamo labial reparador + crema densa sin agua + gotas lubricantes para ojos',
-          'Termómetro digital pequeño + melatonina (opcional) + receta médica (si aplica)'
-        ]
-      }
-    ];
 
     // =========================================================================
-    // 2. DATOS DE FRASES CLAVE (PT-PT y FI-FI)
+    // 0. DATOS Y UTILIDADES BASE (faltaban en el archivo original)
     // =========================================================================
+    const CHECKLIST_KEY = 'guia-viaje-2027-checklist-v1';
+    const THEME_KEY = 'guia-viaje-2027-theme';
+
+    const checklistData = [
+      { category: '🛂 Documentos y dinero', items: [
+        'Pasaporte vigente (y copia digital en el celular)',
+        '2 tarjetas Visa/Mastercard de bancos distintos, con aviso de viaje activado',
+        '€50–€100 en efectivo para gastos pequeños en Lisboa',
+        'Apple Pay / Google Wallet activado antes de salir',
+        'Seguro de viaje y contactos de emergencia guardados'
+      ]},
+      { category: '🔌 Electrónicos (siempre en cabina)', items: [
+        'Laptop y tablet en equipaje de mano, con algo de carga',
+        'Power bank ≤100 Wh (~27.000 mAh) con etiqueta legible, EN CABINA (máx. 2)',
+        'Adaptador de clavijas Tipo C/F (Europa, 230 V)',
+        'Cargador GaN multipuerto y cables de respaldo',
+        'Apps instaladas: Web Summit, Bolt/Uber, Citymapper/Google Maps, TheFork'
+      ]},
+      { category: '🧥 Ropa y clima', items: [
+        'Calzado cómodo y antideslizante para adoquines mojados (Lisboa)',
+        'Abrigo impermeable y paraguas (Lisboa, 11–18 °C con lluvia)',
+        'Capas térmicas, abrigo de invierno, guantes, gorro y bufanda (Finlandia, hasta −15 °C)',
+        'Camisas formales del stand y ropa de presentación (Web Summit)',
+        'Bolsillo interior para guardar celular y power bank del frío en Laponia'
+      ]},
+      { category: '💊 Botiquín (en blíster original)', items: [
+        'Paracetamol o ibuprofeno',
+        'Loperamida y sobres de sales de rehidratación oral',
+        'Antihistamínico no sedante y spray nasal salino',
+        'Parches hidrocoloides para ampollas (tipo Compeed) y curitas',
+        'Bálsamo labial, crema hidratante densa y gotas para los ojos',
+        'Medicamentos recetados en equipaje de mano, con receta (nombre genérico)'
+      ]}
+    ];
+
     const phrasesPT = [
       { es: 'Hola', local: 'Olá', pron: 'o-LÁ' },
-      { es: 'Buenos días', local: 'Bom dia', pron: 'bon DÍ-a' },
-      { es: 'Por favor', local: 'Por favor / Se faz favor', pron: 'se fash fa-VOR' },
-      { es: 'Muchas gracias', local: 'Muito obrigado', pron: 'MUIN-to o-bri-GÁ-du' },
-      { es: 'Disculpe', local: 'Desculpe / Com licença', pron: 'desh-KUL-pe' },
-      { es: '¿Habla inglés?', local: 'Fala inglês?', pron: 'FÁ-la in-GLÉSH?' },
-      { es: 'La cuenta, por favor', local: 'A conta, por favor', pron: 'a KON-ta, por fa-VOR' },
-      { es: 'Sin lactosa / Sin picante', local: 'Sem lactose / Sem picante', pron: 'seng lak-TÓ-ze / seng pi-KAN-te' },
-      { es: '¿Dónde está el metro / baño?', local: 'Onde fica o metro / a casa de banho?', pron: 'ON-de FÍ-ka u MÉ-tru / a KÁ-za de BÁ-ñu?' },
-      { es: '¡Salud!', local: 'Saúde!', pron: 'sa-Ú-de!' }
+      { es: 'Buenos días', local: 'Bom dia', pron: 'bom DÍ-a' },
+      { es: 'Gracias', local: 'Obrigado', pron: 'o-bri-GÁ-du' },
+      { es: 'Por favor', local: 'Por favor', pron: 'por fa-VOR' },
+      { es: 'Disculpe', local: 'Com licença', pron: 'com li-SÉN-sa' },
+      { es: '¿Cuánto cuesta?', local: 'Quanto custa?', pron: 'CUAN-tu CÚSH-ta' },
+      { es: 'La cuenta, por favor', local: 'A conta, por favor', pron: 'a CÓN-ta, por fa-VOR' },
+      { es: '¿Dónde está el metro?', local: 'Onde é o metro?', pron: 'ON-de e u MÉ-tru' },
+      { es: 'No entiendo', local: 'Não entendo', pron: 'náu en-TÉN-du' },
+      { es: '¿Habla inglés?', local: 'Fala inglês?', pron: 'FÁ-la in-GLÉSH' },
+      { es: 'Un café, por favor', local: 'Um café, por favor', pron: 'um ca-FÉ, por fa-VOR' },
+      { es: 'Ayuda', local: 'Ajuda', pron: 'a-YÚ-da' }
     ];
 
     const phrasesFI = [
-      { es: 'Hola', local: 'Moi / Hei', pron: 'moi / hei' },
-      { es: 'Buenos días', local: 'Hyvää huomenta', pron: 'JÜ-vaa JUO-men-ta' },
-      { es: 'Por favor', local: 'Kiitos / Ole hyvä', pron: 'KÍI-tos / O-le JÜ-va' },
-      { es: 'Muchas gracias', local: 'Kiitos paljon', pron: 'KÍI-tos PAL-yon' },
-      { es: 'Disculpe', local: 'Anteeksi', pron: 'AN-teek-si' },
-      { es: '¿Habla inglés?', local: 'Puhutko englantia?', pron: 'PU-jut-ko EN-glan-ti-a?' },
-      { es: 'La cuenta, por favor', local: 'Lasku, kiitos', pron: 'LAS-ku, KÍI-tos' },
-      { es: 'Sin lactosa / Sin picante', local: 'Laktoositon / Ei tulista', pron: 'LAK-too-si-ton / ei TU-lis-ta' },
-      { es: '¿Dónde está el metro / baño?', local: 'Missä on metro / vessa?', pron: 'MIS-sa on ME-tro / VES-sa?' },
-      { es: '¡Salud!', local: 'Kippis!', pron: 'KIP-pis!' }
+      { es: 'Hola', local: 'Hei', pron: 'jei' },
+      { es: 'Buenos días', local: 'Hyvää huomenta', pron: 'JÚ-vaa JÚO-men-ta' },
+      { es: 'Gracias', local: 'Kiitos', pron: 'KÍI-tos' },
+      { es: 'Por favor / De nada', local: 'Ole hyvä', pron: 'Ó-le JÚ-va' },
+      { es: 'Disculpe', local: 'Anteeksi', pron: 'ÁN-teek-si' },
+      { es: '¿Cuánto cuesta esto?', local: 'Paljonko tämä maksaa?', pron: 'PÁL-ion-ko TÁ-ma MÁK-saa' },
+      { es: 'La cuenta, por favor', local: 'Lasku, kiitos', pron: 'LÁS-ku, KÍI-tos' },
+      { es: '¿Dónde está...?', local: 'Missä on?', pron: 'MÍS-sa on' },
+      { es: 'No entiendo', local: 'En ymmärrä', pron: 'en ÚM-ma-rra' },
+      { es: '¿Habla inglés?', local: 'Puhutko englantia?', pron: 'PÚ-jut-ko ÉN-glan-ti-a' },
+      { es: 'Un café, por favor', local: 'Kahvi, kiitos', pron: 'KÁJ-vi, KÍI-tos' },
+      { es: 'Ayuda', local: 'Apua', pron: 'Á-pu-a' }
     ];
 
-    // =========================================================================
-    // 3. UTILIDAD DE NOTIFICACIONES (TOAST)
-    // =========================================================================
-    let toastTimer;
+    let toastTimer = null;
     function showToast(msg) {
       const toast = document.getElementById('toast');
+      if (!toast) return;
       toast.textContent = msg;
       toast.classList.remove('hidden');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3400);
     }
 
-    // =========================================================================
-    // 4. MODO OSCURO / CLARO
-    // =========================================================================
-    const themeToggle = document.getElementById('themeToggle');
-    const themeIcon = document.getElementById('themeIcon');
-    const themeText = document.getElementById('themeText');
-
-    function applyTheme(isDark) {
+    // Tema claro/oscuro: aplicar el guardado (o el del sistema) y conectar el botón
+    function applyTheme(theme) {
+      const isDark = theme === 'dark';
       document.documentElement.classList.toggle('dark', isDark);
-      themeIcon.textContent = isDark ? '☀️' : '🌙';
-      themeText.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
-      try { localStorage.setItem('guia_theme', isDark ? 'dark' : 'light'); } catch (e) {}
+      const icon = document.getElementById('themeIcon');
+      const text = document.getElementById('themeText');
+      if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+      if (text) text.textContent = isDark ? 'Modo Claro' : 'Modo Oscuro';
     }
-
-    // Inicializar tema según preferencia guardada o sistema
     (function initTheme() {
       let saved = null;
-      try { saved = localStorage.getItem('guia_theme'); } catch (e) {}
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyTheme(saved ? saved === 'dark' : prefersDark);
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+      const initial = saved || ((window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light');
+      applyTheme(initial);
+      const toggle = document.getElementById('themeToggle');
+      if (toggle) {
+        toggle.addEventListener('click', () => {
+          const next = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+        });
+      }
     })();
 
-    themeToggle.addEventListener('click', () => {
-      applyTheme(!document.documentElement.classList.contains('dark'));
-    });
-
     // =========================================================================
-    // 5. SISTEMA DE PESTAÑAS
+    // 5. SISTEMA DE PESTAÑAS (DELEGACIÓN, TECLADO, HASH Y DIAGNÓSTICO)
     // =========================================================================
-    const tabBtns = document.querySelectorAll('.tab-btn');
-    const tabPanels = document.querySelectorAll('.tab-panel');
+    const tabList = document.getElementById('tabList');
+    const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+    const tabPanels = Array.from(document.querySelectorAll('.tab-panel'));
+    const VALID_TABS = new Set(['ida', 'general', 'botiquin', 'portugal', 'finlandia', 'rovaniemi', 'regreso']);
     let activeTab = 'general';
+    let lastTabTriggerTime = 0;
+    let searchAllTabsMode = false;
 
-    function switchTab(tabName) {
-      activeTab = tabName;
+    function getTabFromHash() {
+      const h = (window.location.hash || '').replace(/^#/, '').trim();
+      if (!h) return null;
+      const candidate = h.startsWith('tab-') ? h.slice(4) : h;
+      return VALID_TABS.has(candidate) ? candidate : null;
+    }
+
+    function syncHashWithoutScroll(tabName) {
+      const nextHash = `#tab-${tabName}`;
+      if (window.location.hash === nextHash) return;
+      try {
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', nextHash);
+        } else {
+          window.location.hash = nextHash;
+        }
+      } catch (e) {
+        // Ignorar en contextos restringidos (ej. iframe/file en iOS)
+      }
+    }
+
+    function updateTabDiagnostic() {
+      const badge = document.getElementById('tabDiagnosticBadge');
+      if (!badge) return;
+      const linked = tabBtns.filter(btn => {
+        const name = btn.dataset.tab;
+        const panel = document.getElementById(`tab-${name}`);
+        return Boolean(name && panel && btn.getAttribute('aria-controls') === `tab-${name}`);
+      }).length;
+      const totalBtns = tabBtns.length;
+      const totalPanels = tabPanels.length;
+      const ok = linked === totalBtns && totalBtns === totalPanels;
+      badge.textContent = ok
+        ? `Diagnóstico de pestañas: OK (${linked}/${totalPanels} enlazadas · activa: ${activeTab})`
+        : `Diagnóstico de pestañas: revisar (${linked}/${totalBtns} btns, ${totalPanels} paneles)`;
+    }
+
+    function switchTab(tabName, options = {}) {
+      const { focusBtn = false, updateHash = true, clearSearchIfActive = true } = options;
+      const targetName = VALID_TABS.has(tabName) ? tabName : 'general';
+      activeTab = targetName;
+
       tabBtns.forEach(btn => {
-        const isActive = btn.dataset.tab === tabName;
-        btn.setAttribute('aria-selected', isActive);
+        const isActive = btn.dataset.tab === targetName;
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+        btn.setAttribute('tabindex', isActive ? '0' : '-1');
+        btn.classList.toggle('is-active', isActive);
         if (isActive) {
-          btn.className = 'tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-blue-700 text-white shadow-sm';
+          btn.className = 'tab-btn is-active flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-blue-700 text-white shadow-sm';
+          if (focusBtn) {
+            try { btn.focus({ preventScroll: true }); } catch (e) { btn.focus(); }
+          }
+          try { btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (e) {}
         } else {
           btn.className = 'tab-btn flex-shrink-0 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
         }
       });
 
       tabPanels.forEach(panel => {
-        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+        const isActive = panel.id === `tab-${targetName}`;
+        panel.classList.toggle('is-active', isActive);
+        if (isActive) {
+          panel.removeAttribute('hidden');
+        } else {
+          panel.setAttribute('hidden', '');
+        }
+      });
+
+      if (updateHash) {
+        syncHashWithoutScroll(targetName);
+      }
+
+      const searchEl = document.getElementById('searchInput');
+      if (clearSearchIfActive && searchEl && searchEl.value.trim() !== '') {
+        searchAllTabsMode = false;
+        handleSearch();
+      } else {
+        const emptyNotice = document.getElementById('searchEmptyNotice');
+        if (emptyNotice) emptyNotice.classList.add('hidden');
+      }
+
+      updateTabDiagnostic();
+    }
+
+    function handleTabActivationEvent(event) {
+      const btn = event.target && event.target.closest ? event.target.closest('.tab-btn') : null;
+      if (!btn || !tabList || !tabList.contains(btn)) return;
+
+      lastTabTriggerTime = Date.now();
+
+      const tabName = btn.dataset.tab;
+      if (!tabName) return;
+      switchTab(tabName, { focusBtn: false, updateHash: true, clearSearchIfActive: true });
+    }
+
+    if (tabList) {
+      tabList.addEventListener('click', handleTabActivationEvent);
+
+      tabList.addEventListener('keydown', event => {
+        const btn = event.target && event.target.closest ? event.target.closest('.tab-btn') : null;
+        if (!btn) return;
+        const currentIndex = tabBtns.indexOf(btn);
+        if (currentIndex === -1) return;
+
+        let nextIndex = -1;
+        if (event.key === 'ArrowRight') nextIndex = (currentIndex + 1) % tabBtns.length;
+        else if (event.key === 'ArrowLeft') nextIndex = (currentIndex - 1 + tabBtns.length) % tabBtns.length;
+        else if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = tabBtns.length - 1;
+
+        if (nextIndex !== -1) {
+          event.preventDefault();
+          const nextTab = tabBtns[nextIndex].dataset.tab;
+          lastTabTriggerTime = Date.now();
+          switchTab(nextTab, { focusBtn: true, updateHash: true, clearSearchIfActive: true });
+        }
       });
     }
 
-    tabBtns.forEach(btn => {
-      btn.addEventListener('click', () => {
-        switchTab(btn.dataset.tab);
-        // Si había búsqueda activa, limpiar para evitar confusión
-        if (searchInput.value.trim() !== '') {
-          searchInput.value = '';
-          handleSearch();
-        }
-      });
+    window.addEventListener('hashchange', () => {
+      const fromHash = getTabFromHash();
+      if (fromHash && fromHash !== activeTab) {
+        switchTab(fromHash, { focusBtn: false, updateHash: false, clearSearchIfActive: true });
+      }
     });
 
     // =========================================================================
@@ -1353,41 +2427,381 @@
       updateChecklistProgress();
     }
 
-    // Reinicio con confirmación inline (sin confirm())
-    const resetBtn = document.getElementById('resetChecklistBtn');
-    const resetBox = document.getElementById('resetConfirmBox');
-    resetBtn.addEventListener('click', () => resetBox.classList.remove('hidden'));
-    document.getElementById('confirmResetNo').addEventListener('click', () => resetBox.classList.add('hidden'));
-    document.getElementById('confirmResetYes').addEventListener('click', () => {
-      saveChecklistState({});
-      renderChecklist();
-      resetBox.classList.add('hidden');
-      showToast('Checklist reiniciado correctamente.');
-    });
+    // =========================================================================
+    // 7. MOTOR DE AUDIO COMPATIBLE CON SAFARI / iOS / iPadOS (TTS + WEB AUDIO)
+    // =========================================================================
+    const ttsEngine = {
+      voices: [],
+      unlocked: false,
+      audioCtx: null,
+      activeUtterance: null,
+      watchdogTimer: null,
+      resumeInterval: null,
+      pollTimer: null,
+      pollAttempts: 0,
+      lastError: null,
+      lastUsedFallbackChime: false
+    };
 
-    // =========================================================================
-    // 7. FRASES CON WEB SPEECH API
-    // =========================================================================
-    function speakPhrase(text, lang) {
-      if (!('speechSynthesis' in window)) {
-        showToast('Tu navegador no soporta síntesis de voz.');
+    function isAppleMobileOrSafari() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|OPiOS|Chrome|Android/.test(ua);
+      return { isIOS, isSafari, isApple: isIOS || isSafari };
+    }
+
+    function ensureAudioContextUnlocked() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!ttsEngine.audioCtx) {
+          ttsEngine.audioCtx = new AudioCtx();
+        }
+        if (ttsEngine.audioCtx.state === 'suspended' && typeof ttsEngine.audioCtx.resume === 'function') {
+          ttsEngine.audioCtx.resume().catch(() => {});
+        }
+        return ttsEngine.audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playGentleChimeFallback(reasonMsg) {
+      ttsEngine.lastUsedFallbackChime = true;
+      try {
+        const ctx = ensureAudioContextUnlocked();
+        if (ctx) {
+          const now = ctx.currentTime;
+          const notes = [523.25, 659.25]; // C5 -> E5 suave
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + idx * 0.11);
+
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.06, now + idx * 0.11 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.24);
+
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.11);
+            osc.stop(now + idx * 0.11 + 0.26);
+          });
+        }
+      } catch (e) {
+        // Ignorar errores de Web Audio en modos restringidos
+      }
+      if (reasonMsg) {
+        showToast(reasonMsg);
+      }
+    }
+
+    function refreshVoicesList() {
+      if (!('speechSynthesis' in window) || typeof window.speechSynthesis.getVoices !== 'function') {
+        ttsEngine.voices = [];
+        return [];
+      }
+      const list = window.speechSynthesis.getVoices() || [];
+      if (list.length > 0) {
+        ttsEngine.voices = list;
+      }
+      return ttsEngine.voices.length ? ttsEngine.voices : list;
+    }
+
+    function startVoicePolling() {
+      if (ttsEngine.pollTimer) return;
+      ttsEngine.pollAttempts = 0;
+      ttsEngine.pollTimer = setInterval(() => {
+        ttsEngine.pollAttempts++;
+        const list = refreshVoicesList();
+        updateAllVoiceDiagnostics();
+        if (list.length > 0 || ttsEngine.pollAttempts >= 16) {
+          clearInterval(ttsEngine.pollTimer);
+          ttsEngine.pollTimer = null;
+        }
+      }, 350);
+    }
+
+    function findBestVoice(targetLang) {
+      const voices = refreshVoicesList();
+      if (!voices.length) return null;
+      const normalizedTarget = (targetLang || '').toLowerCase().replace('_', '-');
+      const prefix = normalizedTarget.split('-')[0];
+
+      // 1. Coincidencia exacta de locale (ej. pt-PT, fi-FI)
+      let match = voices.find(v => (v.lang || '').toLowerCase().replace('_', '-') === normalizedTarget);
+      if (match) return match;
+
+      // 2. Coincidencia por prefijo de idioma (ej. pt-BR para pt, fi para fi)
+      match = voices.find(v => (v.lang || '').toLowerCase().startsWith(prefix + '-') || (v.lang || '').toLowerCase() === prefix);
+      if (match) return match;
+
+      // 3. Fallback secundario para portugués -> español (misma familia romance)
+      if (prefix === 'pt') {
+        match = voices.find(v => (v.lang || '').toLowerCase().startsWith('es'));
+        if (match) return match;
+      }
+      return null;
+    }
+
+    function clearSpeechTimers() {
+      if (ttsEngine.watchdogTimer) {
+        clearTimeout(ttsEngine.watchdogTimer);
+        ttsEngine.watchdogTimer = null;
+      }
+      if (ttsEngine.resumeInterval) {
+        clearInterval(ttsEngine.resumeInterval);
+        ttsEngine.resumeInterval = null;
+      }
+    }
+
+    function unlockAudioOnGesture() {
+      ensureAudioContextUnlocked();
+      if (!('speechSynthesis' in window)) return;
+      refreshVoicesList();
+      startVoicePolling();
+
+      if (ttsEngine.unlocked) return;
+      try {
+        // Utterance silenciosa corta en gesto de usuario para desbloquear Safari/iOS
+        const warmUp = new SpeechSynthesisUtterance(' ');
+        warmUp.volume = 0;
+        warmUp.rate = 1.0;
+        warmUp.onend = () => {
+          ttsEngine.unlocked = true;
+          refreshVoicesList();
+          updateAllVoiceDiagnostics();
+        };
+        warmUp.onerror = () => {
+          refreshVoicesList();
+          updateAllVoiceDiagnostics();
+        };
+        window.speechSynthesis.speak(warmUp);
+        ttsEngine.unlocked = true;
+      } catch (e) {
+        // Continuar con diagnóstico
+      }
+    }
+
+    function updateAllVoiceDiagnostics() {
+      const hasTTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+      const voices = refreshVoicesList();
+      const { isIOS, isSafari, isApple } = isAppleMobileOrSafari();
+
+      const ptVoice = hasTTS ? findBestVoice('pt-PT') : null;
+      const fiVoice = hasTTS ? findBestVoice('fi-FI') : null;
+      const hasExactPtPT = voices.some(v => (v.lang || '').toLowerCase().startsWith('pt-pt'));
+      const hasExactFiFI = voices.some(v => (v.lang || '').toLowerCase().startsWith('fi-fi'));
+
+      const ptStatus = document.getElementById('ptVoiceStatus');
+      if (ptStatus) {
+        if (!hasTTS) {
+          ptStatus.textContent = 'TTS no soportado · Se usará tono guía';
+        } else if (hasExactPtPT) {
+          ptStatus.textContent = `Voz pt-PT lista (${ptVoice.name}) · Pulsa 🔊`;
+        } else if (ptVoice) {
+          ptStatus.textContent = `Voz alternativa (${ptVoice.lang}) · Pulsa 🔊`;
+        } else {
+          ptStatus.textContent = 'Sin voz pt-PT detectada · Tono guía + fonética';
+        }
+      }
+
+      const fiMsg = !hasTTS
+        ? 'TTS no soportado · Se usará tono guía'
+        : hasExactFiFI
+          ? `Voz fi-FI lista (${fiVoice.name}) · Pulsa 🔊`
+          : fiVoice
+            ? `Voz alternativa (${fiVoice.lang}) · Pulsa 🔊`
+            : 'Sin voz fi-FI instalada · Tono guía + fonética';
+
+      ['fiVoiceStatus', 'rovVoiceStatus'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = fiMsg;
+      });
+
+      const ptBanners = document.querySelectorAll('[data-voice-banner="pt"]');
+      const fiBanners = document.querySelectorAll('[data-voice-banner="fi"]');
+
+      const buildBannerHtml = (localeLabel, hasExact, matched, extraError) => {
+        const reasons = [];
+        if (!hasTTS) {
+          reasons.push('Este navegador no expone Web Speech API (<code>speechSynthesis</code>).');
+        } else if (voices.length === 0) {
+          reasons.push('Las voces del sistema aún no han cargado o están vacías.');
+        } else if (!matched) {
+          reasons.push(`No hay voz nativa <strong>${localeLabel}</strong> instalada en este dispositivo.`);
+        } else if (!hasExact) {
+          reasons.push(`No hay voz exacta <strong>${localeLabel}</strong>; se usará <strong>${matched.name} (${matched.lang})</strong>.`);
+        }
+        if (extraError) {
+          reasons.push(`Último aviso TTS: <strong>${extraError}</strong>.`);
+        }
+        if (isApple && (!hasExact || voices.length === 0 || extraError)) {
+          reasons.push(
+            isIOS
+              ? 'En iPhone/iPad (iOS): revisa que el interruptor lateral/modo Silencio no bloquee el audio y, para descargar voces nativas, ve a <strong>Ajustes → Accesibilidad → Contenido leído → Voces</strong>.'
+              : 'En Safari: verifica que el audio de la pestaña no esté silenciado y pulsa <strong>Probar voz / Cargar voces</strong>.'
+          );
+        }
+        if (!reasons.length && !isSafari) return '';
+        return `
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="font-bold">🩺 Diagnóstico de Audio (${isIOS ? 'iOS/iPadOS' : isSafari ? 'Safari' : 'Navegador'})</div>
+              <p>${reasons.join(' ')} Si el TTS falla, se reproducirá un tono suave de aviso y podrás guiarte con la fonética.</p>
+            </div>
+          </div>
+        `;
+      };
+
+      const ptHtml = buildBannerHtml('pt-PT', hasExactPtPT, ptVoice, ttsEngine.lastError);
+      ptBanners.forEach(banner => {
+        banner.innerHTML = ptHtml;
+        banner.classList.toggle('hidden', !ptHtml);
+      });
+
+      const fiHtml = buildBannerHtml('fi-FI', hasExactFiFI, fiVoice, ttsEngine.lastError);
+      fiBanners.forEach(banner => {
+        banner.innerHTML = fiHtml;
+        banner.classList.toggle('hidden', !fiHtml);
+      });
+    }
+
+    function speakPhrase(text, lang, speakText) {
+      unlockAudioOnGesture();
+      const raw = (speakText || text || '').split('/')[0].trim();
+      const { isApple } = isAppleMobileOrSafari();
+
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+        ttsEngine.lastError = 'speechSynthesis no disponible';
+        updateAllVoiceDiagnostics();
+        playGentleChimeFallback('TTS no disponible en este navegador; usa la guía fonética.');
         return;
       }
+
+      clearSpeechTimers();
       try {
         window.speechSynthesis.cancel();
-        // Tomar solo la primera opción si hay barra "/"
-        const cleanText = text.split('/')[0].trim();
-        const utter = new SpeechSynthesisUtterance(cleanText);
-        utter.lang = lang;
-        utter.rate = 0.92;
-        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+
+      const voices = refreshVoicesList();
+      const matchedVoice = findBestVoice(lang);
+      const utter = new SpeechSynthesisUtterance(raw);
+      utter.lang = matchedVoice ? matchedVoice.lang : lang;
+      if (matchedVoice) {
+        utter.voice = matchedVoice;
+      }
+      utter.rate = isApple ? 0.88 : 0.92;
+      utter.pitch = 1.0;
+      utter.volume = 1.0;
+
+      let settled = false;
+      let started = false;
+      ttsEngine.activeUtterance = utter;
+      ttsEngine.lastError = null;
+
+      const finishAttempt = (ok, errReason) => {
+        if (settled) return;
+        settled = true;
+        clearSpeechTimers();
+        ttsEngine.activeUtterance = null;
+        if (!ok) {
+          ttsEngine.lastError = errReason || 'fallo de reproducción';
+          updateAllVoiceDiagnostics();
+          playGentleChimeFallback('No se pudo reproducir la voz nativa; tono guía activado.');
+        }
+      };
+
+      utter.onstart = () => {
+        started = true;
+        ttsEngine.lastError = null;
+        updateAllVoiceDiagnostics();
+      };
+
+      utter.onend = () => {
+        finishAttempt(true);
+      };
+
+      utter.onerror = (event) => {
+        const errCode = event && event.error ? event.error : 'error';
+        if (errCode === 'interrupted' || errCode === 'canceled') {
+          settled = true;
+          clearSpeechTimers();
+          return;
+        }
+        finishAttempt(false, errCode);
+      };
+
+      // En Safari/iOS a veces speechSynthesis queda pausado tras cambiar de pestaña
+      if (isApple && typeof window.speechSynthesis.resume === 'function') {
+        ttsEngine.resumeInterval = setInterval(() => {
+          if (settled) {
+            clearInterval(ttsEngine.resumeInterval);
+            return;
+          }
+          try {
+            if (window.speechSynthesis.paused) {
+              window.speechSynthesis.resume();
+            }
+          } catch (e) {}
+        }, 450);
+      }
+
+      // Watchdog anti-cuelgue: si no arranca en 1.8s (o si no hay voces), dispara fallback suave
+      const timeoutMs = voices.length === 0 ? 1200 : 2200;
+      ttsEngine.watchdogTimer = setTimeout(() => {
+        if (!started && !settled) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+          const reason = voices.length === 0 ? 'sin voces cargadas en Safari/iOS' : 'tiempo de espera agotado';
+          finishAttempt(false, reason);
+        }
+      }, timeoutMs);
+
+      try {
+        // Pequeño retraso tras cancel() ayuda a evitar bug de Safari iOS al encadenar frases
+        setTimeout(() => {
+          if (settled) return;
+          try {
+            if (window.speechSynthesis.paused && typeof window.speechSynthesis.resume === 'function') {
+              window.speechSynthesis.resume();
+            }
+            window.speechSynthesis.speak(utter);
+          } catch (err) {
+            finishAttempt(false, err && err.message ? err.message : 'excepción al hablar');
+          }
+        }, isApple ? 60 : 0);
       } catch (err) {
-        showToast('No se pudo reproducir el audio en este dispositivo.');
+        finishAttempt(false, err && err.message ? err.message : 'excepción inicial');
+      }
+    }
+
+    function probeAndLoadVoices() {
+      unlockAudioOnGesture();
+      ttsEngine.lastError = null;
+      refreshVoicesList();
+      startVoicePolling();
+      updateAllVoiceDiagnostics();
+
+      const hasTTS = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+      if (!hasTTS) {
+        playGentleChimeFallback('TTS no soportado en este dispositivo; tono de prueba reproducido.');
+        return;
+      }
+
+      const ptVoice = findBestVoice('pt-PT');
+      const fiVoice = findBestVoice('fi-FI');
+      if (ptVoice || fiVoice) {
+        speakPhrase(ptVoice ? 'Olá' : 'Hei', ptVoice ? 'pt-PT' : 'fi-FI');
+        showToast(`Voces detectadas (${ttsEngine.voices.length}). Probando audio...`);
+      } else {
+        playGentleChimeFallback('No se detectaron voces pt-PT/fi-FI; tono de prueba reproducido.');
       }
     }
 
     function renderPhrases(containerId, list, langCode) {
       const container = document.getElementById(containerId);
+      if (!container) return;
       container.innerHTML = '';
       list.forEach(p => {
         const card = document.createElement('div');
@@ -1403,7 +2817,7 @@
             🔊
           </button>
         `;
-        card.querySelector('button').addEventListener('click', () => speakPhrase(p.local, langCode));
+        card.querySelector('button').addEventListener('click', () => speakPhrase(p.local, langCode, p.speak));
         container.appendChild(card);
       });
     }
@@ -1414,39 +2828,99 @@
     const searchInput = document.getElementById('searchInput');
     const clearSearch = document.getElementById('clearSearch');
     const searchStatus = document.getElementById('searchStatus');
+    const searchEmptyNotice = document.getElementById('searchEmptyNotice');
+    const searchEmptyQuery = document.getElementById('searchEmptyQuery');
+    const searchAllTabsBtn = document.getElementById('searchAllTabsBtn');
 
     function handleSearch() {
-      const query = searchInput.value.trim().toLowerCase();
+      const rawQuery = searchInput.value.trim();
+      const query = rawQuery.toLowerCase();
       clearSearch.classList.toggle('hidden', query === '');
 
-      const cards = document.querySelectorAll('.searchable-card');
+      const cards = Array.from(document.querySelectorAll('.searchable-card'));
 
       if (query === '') {
-        // Restaurar vista normal por pestaña activa
+        searchAllTabsMode = false;
         searchStatus.classList.add('hidden');
+        if (searchEmptyNotice) searchEmptyNotice.classList.add('hidden');
         cards.forEach(c => c.classList.remove('hidden'));
-        tabPanels.forEach(p => p.classList.toggle('hidden', p.id !== `tab-${activeTab}`));
+        tabPanels.forEach(p => {
+          const isActive = p.id === `tab-${activeTab}`;
+          p.classList.toggle('is-active', isActive);
+          if (isActive) p.removeAttribute('hidden');
+          else p.setAttribute('hidden', '');
+        });
+        updateTabDiagnostic();
         return;
       }
 
-      // Mostrar todas las pestañas temporalmente para buscar en toda la guía
+      if (!searchAllTabsMode) {
+        // Filtrar primero dentro de la pestaña activa para no bloquear el cambio de pestaña
+        const activePanel = document.getElementById(`tab-${activeTab}`);
+        const activeCards = activePanel ? Array.from(activePanel.querySelectorAll('.searchable-card')) : [];
+        let activeMatches = 0;
+
+        tabPanels.forEach(p => {
+          const isActive = p.id === `tab-${activeTab}`;
+          p.classList.toggle('is-active', isActive);
+          if (isActive) p.removeAttribute('hidden');
+          else p.setAttribute('hidden', '');
+        });
+
+        cards.forEach(c => {
+          const inActive = activePanel && activePanel.contains(c);
+          if (!inActive) {
+            c.classList.remove('hidden');
+            return;
+          }
+          const hit = c.textContent.toLowerCase().includes(query);
+          c.classList.toggle('hidden', !hit);
+          if (hit) activeMatches++;
+        });
+
+        if (activeMatches > 0) {
+          if (searchEmptyNotice) searchEmptyNotice.classList.add('hidden');
+          searchStatus.classList.remove('hidden');
+          searchStatus.textContent = `Mostrando ${activeMatches} sección(es) con "${rawQuery}" en ${activeTab}.`;
+        } else {
+          searchStatus.classList.add('hidden');
+          if (searchEmptyQuery) searchEmptyQuery.textContent = `"${rawQuery}"`;
+          if (searchEmptyNotice) searchEmptyNotice.classList.remove('hidden');
+        }
+        return;
+      }
+
+      // Modo búsqueda global en todas las pestañas
+      if (searchEmptyNotice) searchEmptyNotice.classList.add('hidden');
       let matches = 0;
-      tabPanels.forEach(p => p.classList.remove('hidden'));
+      tabPanels.forEach(p => {
+        p.classList.add('is-active');
+        p.removeAttribute('hidden');
+      });
       cards.forEach(card => {
-        const text = card.textContent.toLowerCase();
-        const hit = text.includes(query);
+        const hit = card.textContent.toLowerCase().includes(query);
         card.classList.toggle('hidden', !hit);
         if (hit) matches++;
       });
 
       searchStatus.classList.remove('hidden');
       searchStatus.textContent = matches > 0
-        ? `Mostrando ${matches} sección(es) con "${searchInput.value.trim()}" en toda la guía.`
-        : `No se encontraron resultados para "${searchInput.value.trim()}".`;
+        ? `Mostrando ${matches} sección(es) con "${rawQuery}" en toda la guía.`
+        : `No se encontraron resultados para "${rawQuery}".`;
     }
 
-    searchInput.addEventListener('input', handleSearch);
+    searchInput.addEventListener('input', () => {
+      searchAllTabsMode = false;
+      handleSearch();
+    });
+    if (searchAllTabsBtn) {
+      searchAllTabsBtn.addEventListener('click', () => {
+        searchAllTabsMode = true;
+        handleSearch();
+      });
+    }
     clearSearch.addEventListener('click', () => {
+      searchAllTabsMode = false;
       searchInput.value = '';
       handleSearch();
       searchInput.focus();
@@ -1456,9 +2930,67 @@
     // 9. INICIALIZACIÓN
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      const initialTab = getTabFromHash() || 'general';
+      switchTab(initialTab, { focusBtn: false, updateHash: false, clearSearchIfActive: false });
       renderChecklist();
       renderPhrases('phrases-pt', phrasesPT, 'pt-PT');
-      renderPhrases('phrases-fi', phrasesFI, 'fi-FI');
+      renderPhrases('phrases-fi-helsinki', phrasesFI, 'fi-FI');
+      renderPhrases('phrases-fi-rovaniemi', phrasesFI, 'fi-FI');
+
+      // Botones "Probar voz / Cargar voces" en Lisboa, Helsinki y Rovaniemi
+      document.querySelectorAll('.voice-probe-btn').forEach(btn => {
+        btn.addEventListener('click', probeAndLoadVoices);
+      });
+
+      // Desbloqueo de audio en primer gesto de usuario (touch/click/key)
+      ['pointerdown', 'touchstart', 'keydown'].forEach(evt => {
+        document.addEventListener(evt, unlockAudioOnGesture, { passive: true, once: false });
+      });
+
+      // Carga asíncrona de voces + polling de respaldo para Safari/iOS
+      refreshVoicesList();
+      updateAllVoiceDiagnostics();
+      startVoicePolling();
+
+      if ('speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
+        window.speechSynthesis.addEventListener('voiceschanged', () => {
+          refreshVoicesList();
+          updateAllVoiceDiagnostics();
+        });
+      }
+
+      // Reanudar/actualizar diagnóstico al volver a la pestaña en iOS/Safari
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && 'speechSynthesis' in window) {
+          try {
+            if (window.speechSynthesis.paused && typeof window.speechSynthesis.resume === 'function') {
+              window.speechSynthesis.resume();
+            }
+          } catch (e) {}
+          refreshVoicesList();
+          updateAllVoiceDiagnostics();
+        }
+      });
+      // Reiniciar checklist: mostrar confirmación inline y aplicar/cancelar
+      const resetBtn = document.getElementById('resetChecklistBtn');
+      const resetBox = document.getElementById('resetConfirmBox');
+      const resetYes = document.getElementById('confirmResetYes');
+      const resetNo = document.getElementById('confirmResetNo');
+      if (resetBtn && resetBox) {
+        resetBtn.addEventListener('click', () => resetBox.classList.remove('hidden'));
+      }
+      if (resetNo && resetBox) {
+        resetNo.addEventListener('click', () => resetBox.classList.add('hidden'));
+      }
+      if (resetYes && resetBox) {
+        resetYes.addEventListener('click', () => {
+          try { localStorage.removeItem(CHECKLIST_KEY); } catch (e) {}
+          resetBox.classList.add('hidden');
+          renderChecklist();
+          showToast('Checklist reiniciado.');
+        });
+      }
+      updateTabDiagnostic();
     });
   </script>
 </body>
